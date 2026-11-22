@@ -1,7 +1,7 @@
 // Bun server: holds history/pending state and talks to the Rust gatekeeper.
 // Routes: GET /api/state, POST /api/intent {text}, /api/accept, /api/reject, /api/undo,
 // /api/lock/:id, /api/unlock/:id. All return the full State.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { LocalModelProposer, RuleBasedProposer, type Proposer } from "./proposer";
 import { isEmbedding, readConversation, recordProposalOutcome, retrieveConversation, writeConversation } from "./conversation";
@@ -17,6 +17,7 @@ const PROCESS = join(dirname(DESIGN), "process.toml");
 const LAYOUT = join(dirname(DESIGN), "layout.toml");
 const NOTES = join(dirname(DESIGN), "agent");
 const CONVERSATION = join(dirname(DESIGN), "conversation.json");
+const ACTIVITY = join(dirname(DESIGN), "activity.json");
 if (!existsSync(DESIGN)) {
   mkdirSync(dirname(DESIGN), { recursive: true });
   copyFileSync(join(ROOT, "examples/shop/design.toml"), DESIGN);
@@ -67,6 +68,22 @@ async function handle(req: Request): Promise<Response> {
       studio.notes(DESIGN, PROCESS, NOTES);
       const { lints, note_tokens } = studio.lint(PROCESS, NOTES);
       return json({ process, lints, note_tokens });
+    }
+
+    if (req.method === "GET" && path === "/api/activity") {
+      const path = existsSync(ACTIVITY) ? ACTIVITY : join(ROOT, "examples/shop/order_activity.json");
+      const diagram = JSON.parse(readFileSync(path, "utf8"));
+      return json(studio.activity(diagram).diagram);
+    }
+
+    if (req.method === "POST" && path === "/api/activity") {
+      const body = await req.json();
+      if (!isObject(body) || !("diagram" in body)) return json({ error: "expected an activity diagram" }, 400);
+      const validated = studio.activity(body.diagram);
+      const temporary = `${ACTIVITY}.tmp`;
+      writeFileSync(temporary, JSON.stringify(validated.diagram, null, 2));
+      renameSync(temporary, ACTIVITY);
+      return json(validated.diagram);
     }
 
     if (req.method === "POST" && path === "/api/activity/spec") {

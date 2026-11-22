@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import type { State } from "../../server/src/types";
 import type { ProcessView } from "./api";
 import { api } from "./api";
+import { ActivityStudio } from "./ActivityStudio";
 import { Canvas } from "./Canvas";
 import { Sidebar } from "./Sidebar";
 import { sendIntentWithMemory } from "./chat";
 
-type Tab = "design" | "process";
+type Tab = "design" | "activity" | "process";
 
 export function App() {
   const [state, setState] = useState<State | null>(null);
@@ -59,11 +60,12 @@ export function App() {
         <h1>Scaffold Studio <span>{state.design.project.name}</span></h1>
         <nav>
           <button className={tab === "design" ? "tab on" : "tab"} onClick={() => setTab("design")}>Design</button>
+          <button className={tab === "activity" ? "tab on" : "tab"} onClick={() => setTab("activity")}>Activity</button>
           <button className={tab === "process" ? "tab on" : "tab"} onClick={() => setTab("process")}>Process</button>
         </nav>
         {error && <p className="error">{error}</p>}
       </header>
-      <main>
+      <main className={tab === "activity" ? "main-activity" : undefined}>
         {tab === "design" ? (
           <div className="canvas">
             <div className="breadcrumbs">
@@ -79,7 +81,7 @@ export function App() {
               onPositionSave={(id, x, y) => run(() => api.savePosition(id, x, y))}
             />
           </div>
-        ) : (
+        ) : tab === "activity" ? <ActivityStudio /> : (
           <section className="process-list">
             {!processView ? <p>Loading process…</p> : processView.process.steps.map((step, index) => {
               const lints = processView.lints.filter((lint) => lint.path === `step:${step.id}`);
@@ -97,7 +99,7 @@ export function App() {
             {processView?.lints.filter((lint) => !lint.path.startsWith("step:")).map((lint, i) => <p className={lint.severity === "warning" ? "warning" : "problem"} key={`${lint.check}-${i}`}>{lint.message}</p>)}
           </section>
         )}
-        <Sidebar
+        {tab !== "activity" && <Sidebar
           state={state}
           selected={selected}
           busy={busy}
@@ -119,7 +121,7 @@ export function App() {
           onReject={() => run(api.reject)}
           onUndo={() => run(api.undo)}
           onToggleLock={(id, locked) => run(() => api.setLocked(id, locked))}
-        />
+        />}
       </main>
     </div>
   );

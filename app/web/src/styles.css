@@ -28,6 +28,7 @@ nav { display: flex; gap: 0.25rem; }
 .tab.on { color: var(--ink); border-color: var(--accent); }
 
 main { display: grid; grid-template-columns: 1fr 340px; min-height: 0; }
+.main-activity { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 800px) {
   main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(260px, 48vh) minmax(220px, 1fr); height: calc(100vh - 56px); overflow: hidden; }
   .canvas { min-height: 260px; }
@@ -81,6 +82,29 @@ code { font-size: 0.85em; }
 
 /* React Flow nodes */
 .react-flow__node.box { width: 210px; padding: 0; text-align: left; background: var(--panel); color: var(--ink); border: 1.5px solid #52747a; border-radius: var(--radius); box-shadow: 0 6px 18px rgb(7 54 66 / 10%); }
+.react-flow__node.box.activity-initial, .react-flow__node.box.activity-final { width: 92px; min-height: 66px; display: grid; place-items: center; text-align: center; border: 0; background: transparent; box-shadow: none; }
+.react-flow__node.box.activity-initial .box-body, .react-flow__node.box.activity-final .box-body { padding: .15rem; }
+.react-flow__node.box.activity-decision, .react-flow__node.box.activity-merge { width: 156px; border: 0; border-radius: 0; box-shadow: none; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.react-flow__node.box.activity-decision .box-body, .react-flow__node.box.activity-merge .box-body { display: grid; align-content: center; height: 100%; padding: 1.2rem 2.3rem; text-align: center; }
+.react-flow__node.box.activity-fork, .react-flow__node.box.activity-join { width: 210px; min-height: 18px; padding: 0; border: 0; border-radius: 99px; background: var(--ink); box-shadow: none; }
+.react-flow__node.box.activity-fork .box-body, .react-flow__node.box.activity-join .box-body { visibility: hidden; padding: 0; height: 18px; }
+.activity-symbol { display: inline-block; width: 18px; height: 18px; border-radius: 50%; background: var(--ink); }
+.activity-final .activity-symbol { background: var(--panel); border: 5px solid var(--ink); box-shadow: inset 0 0 0 3px var(--panel), inset 0 0 0 8px var(--ink); }
+.activity-terminal-label { display: block; margin-top: .25rem; font-size: .72rem; white-space: nowrap; }
+.activity-studio { display: grid; min-width: 0; min-height: 0; grid-template-columns: minmax(0, 1fr) 360px; }
+.activity-canvas { min-height: 0; position: relative; background-image: radial-gradient(var(--grid) .7px, transparent .7px); background-size: 20px 20px; }
+.activity-heading { position: absolute; z-index: 1; top: 1rem; left: 1rem; display: grid; padding: .65rem .85rem; border: 1px solid var(--grid); border-radius: 10px; background: color-mix(in srgb, var(--panel) 92%, transparent); box-shadow: var(--shadow); }
+.activity-heading span { color: var(--ink-soft); font-size: .8rem; }
+.activity-panel { display: flex; flex-direction: column; gap: .7rem; padding: 1rem; overflow-y: auto; border-left: 1px solid var(--grid); background: var(--panel); }
+.activity-panel input, .activity-panel textarea, .activity-panel select { width: 100%; padding: .55rem .65rem; font: inherit; color: var(--ink); background: #fffef9; border: 1px solid var(--grid); border-radius: 8px; }
+.activity-form { display: grid; gap: .45rem; padding: .75rem; border: 1px solid var(--grid); border-radius: 10px; }
+.activity-form h2, .activity-output h2 { margin: 0; font-size: .9rem; }
+.activity-flow { display: grid; grid-template-columns: minmax(0, 1fr) 1fr auto; align-items: center; gap: .35rem; font-size: .78rem; }
+.activity-flow span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.activity-flow button { padding: .3rem .55rem; }
+.activity-output { padding: .75rem; border: 1px solid var(--grid); border-radius: 10px; background: #fbf7e9; }
+.activity-output pre { max-height: 28rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: .8rem/1.55 ui-monospace, monospace; }
+.activity-boot { padding: 2rem; }
 .react-flow__node.box.selected { border-color: var(--accent); box-shadow: 0 0 0 3px rgb(19 166 181 / 20%), 0 8px 22px rgb(7 54 66 / 12%); }
 .react-flow__node.box.ghost { border: 2px dashed var(--accent-bright); background: #e9f7f5; }
 .react-flow__node.box.bad { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, var(--panel)); }
@@ -92,3 +116,7 @@ code { font-size: 0.85em; }
 .react-flow__controls-button { background: var(--panel); color: var(--ink); border-color: var(--grid); }
 .react-flow__edge-textbg { fill: var(--paper); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+@media (max-width: 800px) {
+  .activity-studio { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(260px, 48vh) minmax(280px, 1fr); overflow: auto; }
+  .activity-panel { border-left: 0; border-top: 1px solid var(--grid); }
+}

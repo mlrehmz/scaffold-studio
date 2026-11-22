@@ -63,6 +63,22 @@ async function call(method: "GET" | "POST", path: string, body?: unknown): Promi
 
 export const api = {
   state: () => call("GET", "state"),
+  activity: async (): Promise<ActivityDiagram> => {
+    const res = await fetch("/api/activity");
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error ?? res.statusText);
+    return data as ActivityDiagram;
+  },
+  saveActivity: async (diagram: ActivityDiagram): Promise<ActivityDiagram> => {
+    const res = await fetch("/api/activity", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ diagram }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error ?? res.statusText);
+    return data as ActivityDiagram;
+  },
   intent: (text: string, embedding?: number[], historyEmbeddings?: HistoryEmbedding[]) =>
     call("POST", "intent", { text, embedding, historyEmbeddings }),
   embed,

@@ -15,3 +15,8 @@ test("long box descriptions grow the canvas node", () => {
     locked: false,
   })).toBeGreaterThan(96);
 });
+
+test("activity control nodes use compact UML dimensions", () => {
+  expect(nodeHeight({ id: "start", shape: "initial", text: "", ghost: false, bad: false, locked: false })).toBe(66);
+  expect(nodeHeight({ id: "parallel", shape: "fork", text: "", ghost: false, bad: false, locked: false })).toBe(18);
+});

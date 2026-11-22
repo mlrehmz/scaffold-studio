@@ -1,7 +1,7 @@
 // Pure view-model: State -> what to draw. No React, no fetching, easy to test.
 import type { State } from "../../server/src/types";
 
-export interface GNode { id: string; layer?: string; text: string; ghost: boolean; bad: boolean; locked: boolean }
+export interface GNode { id: string; label?: string; layer?: string; text: string; shape?: string; width?: number; ghost: boolean; bad: boolean; locked: boolean }
 export interface GEdge { id: string; from: string; to: string; kind: string; ghost: boolean; bad: boolean }
 
 /** `openBox` is the box shown as the current level, or null for the top level. */

@@ -56,18 +56,34 @@ async function call(method: "GET" | "POST", path: string, body?: unknown): Promi
     headers: { "content-type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error ?? res.statusText);
-  return data as State;
+  return readJson<State>(res, `${method} /api/${path}`);
+}
+
+async function readJson<T>(response: Response, route: string): Promise<T> {
+  const body = await response.text();
+  if (!body.trim()) throw new Error(`${route} returned an empty response (HTTP ${response.status})`);
+
+  let data: unknown;
+  try {
+    data = JSON.parse(body);
+  } catch {
+    throw new Error(`${route} returned invalid JSON (HTTP ${response.status})`);
+  }
+
+  if (!response.ok) {
+    const message = typeof data === "object" && data !== null && !Array.isArray(data) && "error" in data && typeof data.error === "string"
+      ? data.error
+      : `${route} failed (HTTP ${response.status})`;
+    throw new Error(message);
+  }
+  return data as T;
 }
 
 export const api = {
   state: () => call("GET", "state"),
   activity: async (): Promise<ActivityDiagram> => {
     const res = await fetch("/api/activity");
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error ?? res.statusText);
-    return data as ActivityDiagram;
+    return readJson<ActivityDiagram>(res, "GET /api/activity");
   },
   saveActivity: async (diagram: ActivityDiagram): Promise<ActivityDiagram> => {
     const res = await fetch("/api/activity", {
@@ -75,9 +91,7 @@ export const api = {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ diagram }),
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error ?? res.statusText);
-    return data as ActivityDiagram;
+    return readJson<ActivityDiagram>(res, "POST /api/activity");
   },
   intent: (text: string, embedding?: number[], historyEmbeddings?: HistoryEmbedding[]) =>
     call("POST", "intent", { text, embedding, historyEmbeddings }),
@@ -89,9 +103,7 @@ export const api = {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ diagram }),
     });
-    const data = await res.json() as ActivitySpec & { error?: string };
-    if (!res.ok) throw new Error(data.error ?? res.statusText);
-    return data;
+    return readJson<ActivitySpec>(res, "POST /api/activity/spec");
   },
   accept: () => call("POST", "accept"),
   reject: () => call("POST", "reject"),
@@ -100,16 +112,13 @@ export const api = {
   savePosition: (id: string, x: number, y: number) => call("POST", "layout", { id, x, y }),
   process: async (): Promise<ProcessView> => {
     const res = await fetch("/api/process");
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error ?? res.statusText);
-    return data as ProcessView;
+    return readJson<ProcessView>(res, "GET /api/process");
   },
   transcribe: async (audio: Blob): Promise<string> => {
     const form = new FormData();
     form.append("audio", audio, "recording.webm");
     const res = await fetch("/api/transcribe", { method: "POST", body: form });
-    const data = await res.json() as { text?: string; error?: string };
-    if (!res.ok) throw new Error(data.error ?? res.statusText);
+    const data = await readJson<{ text?: string }>(res, "POST /api/transcribe");
     if (typeof data.text !== "string") throw new Error("speech service returned no transcript");
     return data.text;
   },

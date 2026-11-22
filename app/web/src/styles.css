@@ -85,7 +85,7 @@ code { font-size: 0.85em; }
 .react-flow__node.box.ghost { border: 2px dashed var(--accent-bright); background: #e9f7f5; }
 .react-flow__node.box.bad { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, var(--panel)); }
 .react-flow__node.box.locked { border-style: double; border-width: 5px; }
-.box-body { padding: 0.5rem 0.7rem; }
+.box-body { padding: 0.5rem 0.7rem; overflow-wrap: anywhere; }
 .box-body strong { display: block; }
 .box-body .layer { font-size: 0.8rem; color: var(--ink-soft); }
 .box-body p { margin: 0.2rem 0 0; font-size: 0.8rem; color: var(--ink-soft); }

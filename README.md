@@ -40,7 +40,7 @@ The goal is not to make the model the architect or the authority. The goal is to
 - Detect Strategy-pattern smells, expand a pattern into reviewable commands, and convert a hand-authored sketch reading into a proposal.
 - Print a CSV score row from compiler, drift, and replay results. This is an evaluation utility; it does not run an agent or claim an experimental result.
 
-The interface uses a high-contrast Solarized-inspired palette and a drafting-grid canvas. Node positions stay in React Flow during a drag and save after release, so movement does not wait on a server request each frame. Browser testing covers prompt review and a small graph; large-graph performance has not been measured.
+The interface uses a high-contrast Solarized-inspired palette and a drafting-grid canvas. Canvas nodes grow to fit long descriptions, and node sizing is shared with the ELK layout input. Node positions stay in React Flow during a drag and save after release, so movement does not wait on a server request each frame. Browser testing covers prompt review and a small graph; large-graph performance has not been measured.
 
 ## Architecture
 

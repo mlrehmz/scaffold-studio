@@ -3,7 +3,8 @@ import "@xyflow/react/dist/style.css";
 import { useEffect, useMemo, useState } from "react";
 import type { State } from "../../server/src/types";
 import { buildGraph } from "./graph";
-import { layout, NODE_H, NODE_W } from "./layout";
+import { layout } from "./layout";
+import { NODE_W, nodeHeight } from "./nodeSize";
 
 interface Props {
   state: State;
@@ -35,7 +36,7 @@ export function Canvas({ state, selected, onSelect, open, onOpen, onPositionSave
     id: n.id,
     position: state.layout[n.id] ?? positions[n.id] ?? { x: 0, y: 0 },
     width: NODE_W,
-    height: NODE_H,
+    height: nodeHeight(n),
     selected: n.id === selected,
     className: ["box", n.ghost && "ghost", n.bad && "bad", n.locked && "locked"].filter(Boolean).join(" "),
     data: {

@@ -1,0 +1,7 @@
+[workspace]
+resolver = "2"
+members = ["crates/studio-core", "crates/studio-cli"]
+
+# Faster builds on a laptop: less debug info (backtraces keep line numbers).
+[profile.dev]
+debug = "line-tables-only"

@@ -7,6 +7,7 @@ type Request = { id: number; inputs: Input[] };
 let model: Awaited<ReturnType<typeof AutoModel.from_pretrained>> | null = null;
 let tokenizer: Awaited<ReturnType<typeof AutoTokenizer.from_pretrained>> | null = null;
 let activeDevice: "webgpu" | "wasm" | null = null;
+let queue = Promise.resolve();
 
 async function load(device: "webgpu" | "wasm") {
   const config = await AutoConfig.from_pretrained(MODEL);
@@ -65,8 +66,9 @@ async function embed(inputs: Input[]): Promise<number[][]> {
 }
 
 self.addEventListener("message", (event: MessageEvent<Request>) => {
-  void embed(event.data.inputs).then(
-    (vectors) => self.postMessage({ id: event.data.id, vectors }),
-    (error: unknown) => self.postMessage({ id: event.data.id, error: String(error) }),
+  const request = event.data;
+  queue = queue.then(() => embed(request.inputs)).then(
+    (vectors) => self.postMessage({ id: request.id, vectors }),
+    (error: unknown) => self.postMessage({ id: request.id, error: String(error) }),
   );
 });

@@ -7,7 +7,12 @@ export interface HistoryEmbedding { index: number; embedding: number[] }
 
 let embeddingWorker: Worker | null = null;
 let embeddingRequestId = 0;
-const embeddingRequests = new Map<number, { resolve: (vectors: number[][]) => void; reject: (error: Error) => void }>();
+const EMBEDDING_TIMEOUT_MS = 15_000;
+const embeddingRequests = new Map<number, {
+  resolve: (vectors: number[][]) => void;
+  reject: (error: Error) => void;
+  timeout: ReturnType<typeof setTimeout>;
+}>();
 
 function createEmbeddingWorker(): Worker {
   const worker = new Worker(new URL("./embedding.worker.ts", import.meta.url), { type: "module" });
@@ -15,11 +20,15 @@ function createEmbeddingWorker(): Worker {
     const request = embeddingRequests.get(event.data.id);
     if (!request) return;
     embeddingRequests.delete(event.data.id);
+    clearTimeout(request.timeout);
     if (event.data.error) request.reject(new Error(event.data.error));
     else request.resolve(event.data.vectors ?? []);
   });
   worker.addEventListener("error", (event) => {
-    for (const request of embeddingRequests.values()) request.reject(new Error(event.message));
+    for (const request of embeddingRequests.values()) {
+      clearTimeout(request.timeout);
+      request.reject(new Error(event.message));
+    }
     embeddingRequests.clear();
     worker.terminate();
     embeddingWorker = null;
@@ -31,7 +40,11 @@ function embed(inputs: EmbeddingInput[]): Promise<number[][]> {
   embeddingWorker ??= createEmbeddingWorker();
   const id = ++embeddingRequestId;
   return new Promise((resolve, reject) => {
-    embeddingRequests.set(id, { resolve, reject });
+    const timeout = setTimeout(() => {
+      embeddingRequests.delete(id);
+      reject(new Error("local memory model is still loading; continuing without semantic retrieval"));
+    }, EMBEDDING_TIMEOUT_MS);
+    embeddingRequests.set(id, { resolve, reject, timeout });
     embeddingWorker?.postMessage({ id, inputs });
   });
 }

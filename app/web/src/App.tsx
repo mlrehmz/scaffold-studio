@@ -4,6 +4,7 @@ import type { ProcessView } from "./api";
 import { api } from "./api";
 import { Canvas } from "./Canvas";
 import { Sidebar } from "./Sidebar";
+import { sendIntentWithMemory } from "./chat";
 
 type Tab = "design" | "process";
 
@@ -112,18 +113,7 @@ export function App() {
               setBusy(false);
             }
           }}
-          onIntent={(text) => run(async () => {
-            if (!state.localModelEnabled) return api.intent(text);
-            const missing = state.conversation.flatMap((message, index) => {
-              if (message.role !== "user" || message.hasEmbedding) return [];
-              const answer = state.conversation[index + 1]?.role === "assistant"
-                ? state.conversation[index + 1].content
-                : "";
-              return [{ index, text: `User request: ${message.content}\nAssistant summary: ${answer}`, kind: "document" as const }];
-            });
-            const vectors = await api.embed([{ text, kind: "query" }, ...missing]);
-            return api.intent(text, vectors[0], missing.map((item, index) => ({ index: item.index, embedding: vectors[index + 1] })));
-          })}
+          onIntent={(text) => run(() => sendIntentWithMemory(text, state, api))}
           onPreferences={(preferences) => run(() => api.preferences(preferences))}
           onAccept={() => run(api.accept)}
           onReject={() => run(api.reject)}

@@ -80,11 +80,11 @@ make setup       # install web and server dependencies
 make test        # Rust tests, Bun tests, and TypeScript checks
 make local-ai-setup # install the CPU model runtime
 make model       # start NanoI1; first run downloads its pinned snapshot
-make server      # http://localhost:3001 (run in another terminal)
-make web         # http://localhost:5173 (run in another terminal)
+make server      # terminal 1: API on http://localhost:3001; keep running
+make web         # terminal 2: UI on http://localhost:5173; keep running
 ```
 
-Open <http://localhost:5173>. The server copies `examples/shop/design.toml` to the ignored `.studio/design.toml` on first run. It may also create derived process notes there. Delete `.studio/` to reset the sample and its local state.
+Open <http://localhost:5173> while both processes are running; Vite forwards `/api` requests to the Bun server on port 3001. The server copies `examples/shop/design.toml` to the ignored `.studio/design.toml` on first run. It may also create derived process notes there. Delete `.studio/` to reset the sample and its local state.
 
 For local text proposals, speech transcription, or both, follow the [local AI guide](docs/LOCAL_AI.md). Run `make model`, `make local-server`, and `make web` in three terminals for NanoI1 on CPU. LFM3 remains on disk and can be selected with `make model-lfm3`. To use the built-in rule-based proposer, set `STUDIO_PROPOSER=rules` when starting the server. Speech transcription requires the Whisper model cache.
 

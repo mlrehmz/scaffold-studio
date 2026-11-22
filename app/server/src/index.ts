@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { LocalModelProposer, RuleBasedProposer, type Proposer } from "./proposer";
 import { isEmbedding, readConversation, recordProposalOutcome, retrieveConversation, writeConversation } from "./conversation";
 import { isAudioRecording, transcribe } from "./speech";
+import { draftActivitySpec } from "./activitySpec";
 import * as studio from "./studio";
 import type { Pending, State } from "./types";
 
@@ -66,6 +67,14 @@ async function handle(req: Request): Promise<Response> {
       studio.notes(DESIGN, PROCESS, NOTES);
       const { lints, note_tokens } = studio.lint(PROCESS, NOTES);
       return json({ process, lints, note_tokens });
+    }
+
+    if (req.method === "POST" && path === "/api/activity/spec") {
+      const body = await req.json();
+      if (!isObject(body) || !("diagram" in body)) return json({ error: "expected an activity diagram" }, 400);
+      const validated = studio.activity(body.diagram);
+      const draft = await draftActivitySpec(validated.diagram, validated.markdown, localModelEnabled);
+      return json({ diagram: validated.diagram, ...draft });
     }
 
     if (req.method === "POST" && path === "/api/intent") {

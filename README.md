@@ -35,6 +35,7 @@ The goal is not to make the model the architect or the authority. The goal is to
 - Enforce architectural rules in the Rust core, including dependency constraints, cycle checks, member limits, and locked boxes.
 - Inspect a derived implementation process, its generated agent notes, lint results, and estimated note-token counts.
 - Validate UML activity diagrams as structured JSON and render their actions and labeled branches into Markdown implementation guidance.
+- Ask the local model to draft Markdown from a validated activity diagram; use the deterministic Rust rendering when the model response is incomplete or unavailable.
 - Generate and type-check a TypeScript scaffold from a design.
 - Compare source markers and imports with the design to report drift.
 - Replay a neutral JSONL trace to measure which planned notes were read.

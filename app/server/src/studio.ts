@@ -1,8 +1,8 @@
 // Thin wrapper around the Rust `studio` CLI. The ONLY place that spawns it.
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Design, Lint, Process, Proposal, Verdict, Violation } from "./types";
+import type { ActivityDiagram, Design, Lint, Process, Proposal, Verdict, Violation } from "./types";
 
 const BIN = process.env.STUDIO_BIN ?? join(import.meta.dir, "../../../core/target/debug/studio");
 
@@ -57,4 +57,18 @@ export function lint(processPath: string, notesDir: string): { lints: Lint[]; no
   const r = run(["lint", processPath, notesDir]);
   if (r.code > 1) throw new Error(r.err || r.out);
   return JSON.parse(r.out);
+}
+
+export function activity(value: unknown): { diagram: ActivityDiagram; markdown: string } {
+  const dir = mkdtempSync(join(tmpdir(), "studio-activity-"));
+  try {
+    const input = join(dir, "activity.json");
+    const output = join(dir, "activity.md");
+    writeFileSync(input, JSON.stringify(value));
+    const result = run(["activity", input, output]);
+    if (result.code !== 0) throw new Error(result.err || result.out || "activity validation failed");
+    return { diagram: JSON.parse(result.out), markdown: readFileSync(output, "utf8") };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }

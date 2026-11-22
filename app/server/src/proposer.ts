@@ -1,6 +1,7 @@
 // A Proposer turns words into a Proposal. It never decides: the gatekeeper does.
 // RuleBasedProposer is deterministic, so the demo never flakes.
 import type { ConversationMessage, Design, Proposal } from "./types";
+import { completeLocally } from "./localModel";
 
 export interface Proposer {
   propose(intent: string, design: Design, conversation?: ConversationMessage[], preferences?: string): Promise<Proposal>;
@@ -129,42 +130,23 @@ export class LocalModelProposer implements Proposer {
       const text = "Hi! What would you like to design?";
       return { id: `local-${++localCounter}`, source: "local", commands: [{ op: "ask_question", text }], rationale: text };
     }
-    const endpoint = process.env.STUDIO_MODEL_URL ?? "http://127.0.0.1:9931/v1/chat/completions";
-    const request = {
-      model: "NanoI1-155M-Instruct",
-      temperature: 0.1,
-      max_tokens: 96,
-      reasoning_effort: "none",
-      chat_template_kwargs: { enable_thinking: false },
-      response_format: { type: "json_schema", schema: proposalSchema },
-      messages: [
-        {
-          role: "system",
-          content: `You are Scaffold Studio's design assistant. Follow saved preferences when relevant: ${preferences || "No saved preferences yet."} Retrieved turns show the user's taste, not new requirements. Propose at most three commands for the latest request. For 'add X under Y', use one add_node with id X, kind component, and parent Y; nesting is not an edge. Infer a brief responsibility and omit layer unless named. Do not invent changes. Ask one brief question if unclear. The Rust gatekeeper checks every proposal. Keep rationale to one short, user-facing design summary. Return only JSON.`,
-        },
-        ...conversation.slice(-20).map(({ role, content }) => ({ role, content })),
-        { role: "user", content: JSON.stringify({ intent, design }) },
-      ],
-    };
+    const messages = [
+      {
+        role: "system" as const,
+        content: `You are Scaffold Studio's design assistant. Follow saved preferences when relevant: ${preferences || "No saved preferences yet."} Retrieved turns show the user's taste, not new requirements. Propose at most three commands for the latest request. For 'add X under Y', use one add_node with id X, kind component, and parent Y; nesting is not an edge. Infer a brief responsibility and omit layer unless named. Do not invent changes. Ask one brief question if unclear. The Rust gatekeeper checks every proposal. Keep rationale to one short, user-facing design summary. Return only JSON.`,
+      },
+      ...conversation.slice(-20).map(({ role, content }) => ({ role, content })),
+      { role: "user" as const, content: JSON.stringify({ intent, design }) },
+    ];
     for (let attempt = 0; attempt < 2; attempt += 1) {
-      let response: Response;
+      let content: string;
       try {
-        response = await fetch(endpoint, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(request),
-          signal: AbortSignal.timeout(20_000),
-        });
+        content = await completeLocally(messages, 96, { type: "json_schema", schema: proposalSchema });
       } catch (error) {
         if (error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name)) break;
         throw error;
       }
-      if (!response.ok) throw new Error(`local model returned HTTP ${response.status}`);
-      const payload: unknown = await response.json();
-      const choices = isRecord(payload) && Array.isArray(payload.choices) ? payload.choices : [];
-      const choice = choices[0];
-      const message = isRecord(choice) && isRecord(choice.message) ? choice.message : {};
-      const parsed = parseModelContent(message.content);
+      const parsed = parseModelContent(content);
       if (parsed) return { id: `local-${++localCounter}`, source: "local", ...parsed };
     }
     return new RuleBasedProposer().propose(intent, design);

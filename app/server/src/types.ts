@@ -44,6 +44,11 @@ export interface Design {
   rule: Rule[];
 }
 
+export type ActivityNodeKind = "initial" | "action" | "decision" | "merge" | "fork" | "join" | "final";
+export interface ActivityNode { id: string; kind: ActivityNodeKind; label: string; description: string }
+export interface ActivityFlow { from: string; to: string; label: string }
+export interface ActivityDiagram { title: string; nodes: ActivityNode[]; flows: ActivityFlow[] }
+
 export type Command =
   | { op: "add_node"; id: string; kind: Kind; parent?: string; layer?: string; responsibility?: string }
   | { op: "add_member"; node: string; signature: string }

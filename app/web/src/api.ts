@@ -1,9 +1,10 @@
 // Calls to the Bun server. Every call returns the full State; the UI only renders it.
-import type { Lint, NoteTokenCount, Process, State } from "../../server/src/types";
+import type { ActivityDiagram, Lint, NoteTokenCount, Process, State } from "../../server/src/types";
 
 export interface ProcessView { process: Process; lints: Lint[]; note_tokens: NoteTokenCount[] }
 export interface EmbeddingInput { text: string; kind: "query" | "document" }
 export interface HistoryEmbedding { index: number; embedding: number[] }
+export interface ActivitySpec { diagram: ActivityDiagram; markdown: string; source: "model" | "template" }
 
 let embeddingWorker: Worker | null = null;
 let embeddingRequestId = 0;
@@ -66,6 +67,16 @@ export const api = {
     call("POST", "intent", { text, embedding, historyEmbeddings }),
   embed,
   preferences: (preferences: string) => call("POST", "preferences", { preferences }),
+  activitySpec: async (diagram: ActivityDiagram): Promise<ActivitySpec> => {
+    const res = await fetch("/api/activity/spec", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ diagram }),
+    });
+    const data = await res.json() as ActivitySpec & { error?: string };
+    if (!res.ok) throw new Error(data.error ?? res.statusText);
+    return data;
+  },
   accept: () => call("POST", "accept"),
   reject: () => call("POST", "reject"),
   undo: () => call("POST", "undo"),

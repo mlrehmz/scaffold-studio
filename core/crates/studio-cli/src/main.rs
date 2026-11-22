@@ -6,6 +6,7 @@
 use serde::Serialize;
 use std::{collections::BTreeMap, env, fs, path::Path, process::exit};
 use studio_core::{
+    activity::ActivityDiagram,
     drift::check_drift,
     evaluate::evaluate_json,
     model::Design,
@@ -30,6 +31,7 @@ const USAGE: &str = "usage:
   studio scaffold <design.toml> <out_dir>       generate a TypeScript project
   studio drift    <design.toml> <project_dir>   report design/code drift
   studio replay   <process.toml> <notes_dir> <trace.jsonl> report note use
+  studio activity <activity.json> <spec.md> validate, print structured JSON, and write Markdown
 later (not implemented): schema, context";
 
 fn main() {
@@ -186,6 +188,14 @@ fn run(args: &[String]) -> Result<i32, String> {
             println!("{compile_errors},{rule_violations},{:.6}", report.adherence);
             Ok(0)
         }
+        ["activity", input_path, markdown_path] => {
+            let activity = ActivityDiagram::from_json(&read(input_path)?)
+                .map_err(|errors| format!("{input_path}: {}", errors.join("; ")))?;
+            println!("{}", activity.to_json().map_err(|error| error.to_string())?);
+            fs::write(markdown_path, activity.to_markdown())
+                .map_err(|error| format!("cannot write {markdown_path}: {error}"))?;
+            Ok(0)
+        }
         _ => Err(USAGE.to_string()),
     }
 }
@@ -234,4 +244,35 @@ fn print_json<T: Serialize>(value: &T) {
         "{}",
         serde_json::to_string(value).expect("output is always serializable")
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::run;
+    use std::{env, fs};
+
+    #[test]
+    fn activity_command_writes_the_markdown_specification() {
+        let dir = env::temp_dir().join(format!("studio-activity-{}", std::process::id()));
+        fs::create_dir_all(&dir).expect("temporary directory");
+        let input = dir.join("activity.json");
+        let output = dir.join("activity.md");
+        fs::write(
+            &input,
+            r#"{"title":"Checkout","nodes":[{"id":"start","kind":"initial","label":"Start"},{"id":"pay","kind":"action","label":"Pay","description":"Capture payment."},{"id":"finish","kind":"final","label":"Finish"}],"flows":[{"from":"start","to":"pay"},{"from":"pay","to":"finish"}]}"#,
+        )
+        .expect("activity input");
+
+        let result = run(&[
+            "activity".to_string(),
+            input.to_string_lossy().into_owned(),
+            output.to_string_lossy().into_owned(),
+        ]);
+
+        assert_eq!(result, Ok(0));
+        assert!(fs::read_to_string(&output)
+            .expect("markdown output")
+            .contains("**Pay** (action)"));
+        fs::remove_dir_all(dir).expect("remove temporary directory");
+    }
 }

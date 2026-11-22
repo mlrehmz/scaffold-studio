@@ -4,6 +4,7 @@
 //! and nowhere else. Done: model, validate, command, rules, evaluate, tokens.
 //! Stubs for later milestones: process, notes, scaffold, drift, replay,
 
+pub mod activity;
 pub mod adapter;
 pub mod command;
 pub mod drift;

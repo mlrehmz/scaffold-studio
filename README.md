@@ -34,6 +34,7 @@ The goal is not to make the model the architect or the authority. The goal is to
 - Record speech into the Scratchpad, transcribe it locally with Whisper, edit the transcript, and then submit it like typed text. Recording never submits or accepts a proposal by itself.
 - Enforce architectural rules in the Rust core, including dependency constraints, cycle checks, member limits, and locked boxes.
 - Inspect a derived implementation process, its generated agent notes, lint results, and estimated note-token counts.
+- Validate UML activity diagrams as structured JSON and render their actions and labeled branches into Markdown implementation guidance.
 - Generate and type-check a TypeScript scaffold from a design.
 - Compare source markers and imports with the design to report drift.
 - Replay a neutral JSONL trace to measure which planned notes were read.
@@ -101,9 +102,10 @@ studio scaffold <design.toml> <out_dir>
 studio drift <design.toml> <project_dir>
 studio replay <process.toml> <notes_dir> <trace.jsonl>
 studio score <project_dir> <design.toml> <process.toml> <trace.jsonl>
+studio activity <activity.json> <spec.md>
 ```
 
-Run `studio` without arguments for the full usage text. `studio score` prints one CSV row containing TypeScript compiler errors, design/code drift count, and trace adherence. It does not run an agent or claim an experiment result.
+Run `studio` without arguments for the full usage text. `studio score` prints one CSV row containing TypeScript compiler errors, design/code drift count, and trace adherence. It does not run an agent or claim an experiment result. `studio activity examples/shop/order_activity.json /tmp/order-spec.md` prints the validated structured diagram as JSON and writes a Markdown specification.
 
 ## Quality and current limits
 

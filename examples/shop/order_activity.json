@@ -1,0 +1,19 @@
+{
+  "title": "Place an order",
+  "nodes": [
+    { "id": "start", "kind": "initial", "label": "Start" },
+    { "id": "validate_cart", "kind": "action", "label": "Validate cart", "description": "Check that the cart has items." },
+    { "id": "cart_valid", "kind": "decision", "label": "Cart valid?" },
+    { "id": "place_order", "kind": "action", "label": "Place order", "description": "Save the order and its line items." },
+    { "id": "show_errors", "kind": "action", "label": "Show cart errors", "description": "Keep the cart so the user can correct it." },
+    { "id": "finish", "kind": "final", "label": "Finish" }
+  ],
+  "flows": [
+    { "from": "start", "to": "validate_cart" },
+    { "from": "validate_cart", "to": "cart_valid" },
+    { "from": "cart_valid", "to": "place_order", "label": "[valid]" },
+    { "from": "cart_valid", "to": "show_errors", "label": "[invalid]" },
+    { "from": "place_order", "to": "finish" },
+    { "from": "show_errors", "to": "finish" }
+  ]
+}

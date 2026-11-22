@@ -101,6 +101,17 @@ test("local proposer uses a supported intent when NanoI1 returns invalid output"
   }
 });
 
+test("local proposer falls back when NanoI1 returns an empty response", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = Object.assign(async () => new Response(null), { preconnect: async () => {} });
+  try {
+    const proposal = await new LocalModelProposer().propose("add payments", design);
+    expect(proposal.commands[0]).toMatchObject({ op: "add_node", id: "payments" });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("local model receives retrieved turns and saved preferences", async () => {
   const originalFetch = globalThis.fetch;
   let request: unknown = null;

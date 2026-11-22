@@ -142,9 +142,8 @@ export class LocalModelProposer implements Proposer {
       let content: string;
       try {
         content = await completeLocally(messages, 96, { type: "json_schema", schema: proposalSchema });
-      } catch (error) {
-        if (error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name)) break;
-        throw error;
+      } catch {
+        break;
       }
       const parsed = parseModelContent(content);
       if (parsed) return { id: `local-${++localCounter}`, source: "local", ...parsed };

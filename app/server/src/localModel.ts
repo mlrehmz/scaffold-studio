@@ -20,7 +20,14 @@ export async function completeLocally(messages: ModelMessage[], maxTokens: numbe
     signal: AbortSignal.timeout(20_000),
   });
   if (!response.ok) throw new Error(`local model returned HTTP ${response.status}`);
-  const payload: unknown = await response.json();
+  const body = await response.text();
+  if (!body.trim()) throw new Error(`local model returned an empty response (HTTP ${response.status})`);
+  let payload: unknown;
+  try {
+    payload = JSON.parse(body);
+  } catch {
+    throw new Error(`local model returned invalid JSON (HTTP ${response.status})`);
+  }
   if (!isRecord(payload) || !Array.isArray(payload.choices)) throw new Error("local model returned an invalid response");
   const choice = payload.choices[0];
   if (!isRecord(choice) || !isRecord(choice.message) || typeof choice.message.content !== "string") {

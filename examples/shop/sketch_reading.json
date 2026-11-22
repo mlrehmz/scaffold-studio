@@ -1,0 +1,12 @@
+{
+  "regions": [
+    { "id": "r1", "bbox": [40, 30, 120, 60],  "text": "Web",      "confidence": 0.95, "kind": "box" },
+    { "id": "r2", "bbox": [40, 140, 120, 60], "text": "Checkout", "confidence": 0.9,  "kind": "box" },
+    { "id": "r3", "bbox": [240, 140, 120, 60], "text": "Stripe",  "confidence": 0.8,  "kind": "cloud" },
+    { "id": "r4", "bbox": [240, 30, 80, 40],  "text": "",         "confidence": 0.2,  "kind": "box" }
+  ],
+  "arrows": [
+    { "from_region": "r1", "to_region": "r2", "dashed": false, "confidence": 0.9 },
+    { "from_region": "r2", "to_region": "r3", "dashed": true,  "confidence": 0.7 }
+  ]
+}

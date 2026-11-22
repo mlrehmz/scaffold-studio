@@ -62,6 +62,8 @@ flowchart LR
 
 Rust is the authority for design validity. The server owns HTTP handling, proposal flow, saved conversation context, and in-memory undo history. The React app renders server state, collects interactions, and runs local conversation embeddings in a web worker; it does not reimplement architectural rules.
 
+Neutral sample inputs and regression fixtures are versioned under `examples/` and `core/crates/studio-core/tests/`. Mutable designs, layouts, conversation memory, and generated notes stay under the ignored `.studio/` directory.
+
 | Part | Responsibility | Main tools |
 |---|---|---|
 | `core/` | Design model, commands, validation, rules, scaffold generation, drift, replay, patterns, sketch conversion | Rust, Cargo |

@@ -1,0 +1,46 @@
+# A caller that calls two concrete implementers of one contract: the Strategy smell.
+[project]
+name = "payments"
+target = "typescript"
+
+[[box]]
+id = "checkout"
+kind = "component"
+layer = "domain"
+responsibility = "Turns a cart into an order"
+
+[[box]]
+id = "payment_gateway"
+kind = "contract"
+layer = "domain"
+responsibility = "What any payment provider must offer"
+
+[[box]]
+id = "stripe_adapter"
+kind = "component"
+layer = "infra"
+
+[[box]]
+id = "paypal_adapter"
+kind = "component"
+layer = "infra"
+
+[[edge]]
+from = "checkout"
+to = "stripe_adapter"
+kind = "calls"
+
+[[edge]]
+from = "checkout"
+to = "paypal_adapter"
+kind = "calls"
+
+[[edge]]
+from = "stripe_adapter"
+to = "payment_gateway"
+kind = "implements"
+
+[[edge]]
+from = "paypal_adapter"
+to = "payment_gateway"
+kind = "implements"

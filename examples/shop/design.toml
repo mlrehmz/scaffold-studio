@@ -1,0 +1,58 @@
+# Example design: a tiny shop. Meaning lives here; pixels live in layout.toml.
+# Try the demo intents: "add payments", "link web to orders_db" (blocked by r1).
+
+[project]
+name = "shop"
+target = "typescript"
+
+[[box]]
+id = "web"
+kind = "component"
+layer = "interface"
+responsibility = "Shows the cart and the checkout form"
+members = []
+locked = false
+
+[[box]]
+id = "checkout"
+kind = "component"
+layer = "domain"
+responsibility = "Turns a cart into an order"
+members = ["placeOrder(cart): Order"]
+locked = false
+
+[[box]]
+id = "orders_db"
+kind = "component"
+layer = "data"
+responsibility = "Stores orders"
+members = []
+locked = false
+
+[[edge]]
+from = "web"
+to = "checkout"
+kind = "calls"
+
+[[edge]]
+from = "checkout"
+to = "orders_db"
+kind = "uses"
+
+[[rule]]
+id = "r1"
+kind = "forbid_edge"
+from_layer = "interface"
+to_layer = "data"
+reason = "The UI never touches the database"
+
+[[rule]]
+id = "r2"
+kind = "no_cycles"
+reason = "Calls and uses must not form loops"
+
+[[rule]]
+id = "r3"
+kind = "max_members"
+max = 7
+reason = "A box with more than seven members is doing too much"

@@ -1,0 +1,7 @@
+# Pattern catalog data. Every pattern must have a non-empty `reason`.
+
+[[pattern]]
+id = "strategy"
+smell = "A caller has `calls` edges to 2+ concrete implementers of the same contract"
+reason = "The caller can depend on one contract instead of branching on which implementer to use."
+expand = "add a contract box; make the implementers `implements` it; replace the caller's edges with one edge to the contract"

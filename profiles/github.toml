@@ -1,0 +1,7 @@
+# Tool profile used for task-level token estimates.
+name = "github"
+tasks = "GitHub issues"
+mcp = "github"
+commands = ["gh issue list", "gh issue view"]
+# The per-step token estimate adds this value for each tool attached to a step.
+description_tokens = 0

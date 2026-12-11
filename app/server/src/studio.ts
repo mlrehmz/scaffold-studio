@@ -59,15 +59,30 @@ export function lint(processPath: string, notesDir: string): { lints: Lint[]; no
   return JSON.parse(r.out);
 }
 
-export function activity(value: unknown): { diagram: ActivityDiagram; markdown: string } {
+export function activity(value: unknown, command = "activity"): { diagram: ActivityDiagram; markdown: string } {
   const dir = mkdtempSync(join(tmpdir(), "studio-activity-"));
   try {
     const input = join(dir, "activity.json");
     const output = join(dir, "activity.md");
     writeFileSync(input, JSON.stringify(value));
-    const result = run(["activity", input, output]);
+    const result = run([command, input, output]);
     if (result.code !== 0) throw new Error(result.err || result.out || "activity validation failed");
     return { diagram: JSON.parse(result.out), markdown: readFileSync(output, "utf8") };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** Validates a draft or evaluates an atomic command batch in Rust. */
+export function activityCandidate(diagram: unknown, operations?: unknown[]): { diagram: ActivityDiagram; requiresReview: boolean } {
+  const dir = mkdtempSync(join(tmpdir(), "studio-activity-"));
+  try {
+    const input = join(dir, "candidate.json");
+    writeFileSync(input, JSON.stringify(operations === undefined ? diagram : { diagram, operations }));
+    const result = run([operations === undefined ? "activity-draft" : "activity-edit", input]);
+    if (result.code !== 0) throw new Error(result.err || result.out || "Activity validation failed.");
+    const value = JSON.parse(result.out);
+    return operations === undefined ? { diagram: value, requiresReview: false } : value;
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

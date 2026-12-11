@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { LocalModelProposer, RuleBasedProposer, type Proposer } from "./proposer";
 import { isEmbedding, readConversation, recordProposalOutcome, retrieveConversation, writeConversation } from "./conversation";
 import { isAudioRecording, transcribe } from "./speech";
+import { createActivityWorkspace } from "./activityWorkspace";
 import { draftActivitySpec } from "./activitySpec";
 import * as studio from "./studio";
 import type { Pending, State } from "./types";
@@ -27,6 +28,7 @@ const useRuleBasedProposer = process.env.STUDIO_PROPOSER === "rules";
 const ruleBasedProposer = new RuleBasedProposer();
 const proposer: Proposer = useRuleBasedProposer ? ruleBasedProposer : new LocalModelProposer();
 const localModelEnabled = !useRuleBasedProposer;
+const activityWorkspace = createActivityWorkspace(ACTIVITY, join(ROOT, "examples/shop/order_activity.json"), localModelEnabled);
 
 let pending: Pending | null = null;
 const history: string[] = []; // snapshots of design.toml text; undo = restore the last one
@@ -68,6 +70,11 @@ async function handle(req: Request): Promise<Response> {
       studio.notes(DESIGN, PROCESS, NOTES);
       const { lints, note_tokens } = studio.lint(PROCESS, NOTES);
       return json({ process, lints, note_tokens });
+    }
+
+    const workspaceRoute = "/api/activity-workspace";
+    if (path === workspaceRoute || path.startsWith(workspaceRoute + "/")) {
+      return await activityWorkspace(req, path.slice(workspaceRoute.length));
     }
 
     if (req.method === "GET" && path === "/api/activity") {
@@ -200,5 +207,14 @@ async function handle(req: Request): Promise<Response> {
 }
 
 const port = Number(process.env.PORT ?? 3001);
-Bun.serve({ port, fetch: handle });
+Bun.serve({
+  port,
+  fetch(request, server) {
+    const path = new URL(request.url).pathname;
+    if (path === "/api/activity-workspace/chat" || path === "/api/activity-workspace/export") {
+      server.timeout(request, 75);
+    }
+    return handle(request);
+  },
+});
 console.log(`studio server on http://localhost:${port}  (design: ${DESIGN})`);

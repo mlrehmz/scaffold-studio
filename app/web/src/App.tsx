@@ -13,7 +13,7 @@ export function App() {
   const [state, setState] = useState<State | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>("design");
+  const [tab, setTab] = useState<Tab>("activity");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [processView, setProcessView] = useState<ProcessView | null>(null);
@@ -31,7 +31,9 @@ export function App() {
     }
   };
 
-  useEffect(() => { run(api.state); }, []);
+  useEffect(() => {
+    if (tab !== "activity" && !state) void run(api.state);
+  }, [tab]);
 
   useEffect(() => {
     if (tab !== "process") return;
@@ -41,14 +43,14 @@ export function App() {
     }).catch((e) => setError(e instanceof Error ? e.message : String(e)));
   }, [tab]);
 
-  if (!state) {
+  if (!state && tab !== "activity") {
     return <div className="boot">{error ?? "Loading design…"}</div>;
   }
 
   const crumbs: { id: string; label: string }[] = [];
   let cursor = open;
   while (cursor) {
-    const box = state.design.box.find((item) => item.id === cursor);
+    const box = state?.design.box.find((item) => item.id === cursor);
     if (!box) break;
     crumbs.unshift({ id: box.id, label: box.id });
     cursor = box.parent ?? null;
@@ -57,16 +59,16 @@ export function App() {
   return (
     <div className="app">
       <header>
-        <h1>Scaffold Studio <span>{state.design.project.name}</span></h1>
+        <h1>Scaffold Studio <span>{tab !== "activity" && state?.design.project.name}</span></h1>
         <nav>
-          <button className={tab === "design" ? "tab on" : "tab"} onClick={() => setTab("design")}>Design</button>
-          <button className={tab === "activity" ? "tab on" : "tab"} onClick={() => setTab("activity")}>Activity</button>
-          <button className={tab === "process" ? "tab on" : "tab"} onClick={() => setTab("process")}>Process</button>
+          <button aria-pressed={tab === "design"} className={tab === "design" ? "tab on" : "tab"} onClick={() => setTab("design")}>Design</button>
+          <button aria-pressed={tab === "activity"} className={tab === "activity" ? "tab on" : "tab"} onClick={() => setTab("activity")}>Activity</button>
+          <button aria-pressed={tab === "process"} className={tab === "process" ? "tab on" : "tab"} onClick={() => setTab("process")}>Process</button>
         </nav>
         {error && <p className="error">{error}</p>}
       </header>
       <main className={tab === "activity" ? "main-activity" : undefined}>
-        {tab === "design" ? (
+        {tab === "design" && state ? (
           <div className="canvas">
             <div className="breadcrumbs">
               <button onClick={() => setOpen(null)}>top</button>
@@ -99,7 +101,7 @@ export function App() {
             {processView?.lints.filter((lint) => !lint.path.startsWith("step:")).map((lint, i) => <p className={lint.severity === "warning" ? "warning" : "problem"} key={`${lint.check}-${i}`}>{lint.message}</p>)}
           </section>
         )}
-        {tab !== "activity" && <Sidebar
+        {tab !== "activity" && state && <Sidebar
           state={state}
           selected={selected}
           busy={busy}

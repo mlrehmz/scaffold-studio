@@ -1,0 +1,89 @@
+.uml-workspace {
+  position: relative; height: 100%; min-height: 420px; min-width: 0; overflow: hidden;
+  background: var(--paper); color: var(--ink); font-family: Inter, system-ui, sans-serif;
+}
+.uml-workspace .react-flow { position: absolute; inset: 0; }
+.uml-panel, .uml-toolbar, .uml-menu, .uml-placement {
+  position: absolute; z-index: 4; background: var(--panel); border: 1px solid var(--grid);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.uml-toolbar { top: var(--space-4); left: 50%; transform: translateX(-50%); display: flex; gap: var(--space-1); padding: var(--space-1); white-space: nowrap; }
+.uml-workspace button { color: var(--ink); background: var(--panel); border: 1px solid transparent; border-radius: var(--space-2); padding: var(--space-2) var(--space-3); font: inherit; font-size: .8rem; cursor: pointer; }
+.uml-workspace button:not(:disabled):hover, .uml-workspace button[aria-pressed="true"] { color: var(--ink); border-color: var(--accent-bright); background: var(--panel-alt); }
+.uml-workspace button:disabled { cursor: default; opacity: .45; }
+.uml-workspace :focus-visible { outline: 2px solid var(--accent); outline-offset: var(--space-1); }
+.uml-tool-menu { position: relative; }
+.uml-menu { display: grid; left: 0; top: calc(100% + var(--space-2)); min-width: 150px; padding: var(--space-1); }
+.uml-menu button, .uml-palette button { display: flex; gap: var(--space-2); align-items: center; text-align: left; }
+.uml-menu span, .uml-palette span { width: var(--space-5); text-align: center; }
+.uml-left-dock { position: absolute; z-index: 4; top: calc(var(--space-5) * 3); left: var(--space-4); display: grid; gap: var(--space-2); width: 210px; }
+.uml-left-dock .uml-panel { position: static; }
+.uml-title { padding: var(--space-2) var(--space-3); display: grid; gap: var(--space-1); }
+.uml-title input { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 650; width: 100%; }
+.uml-title span { color: var(--ink-soft); font-size: .7rem; }
+.uml-palette { position: static; display: grid; gap: var(--space-1); padding: var(--space-2); }
+.uml-palette[data-active="true"] { outline: 2px solid var(--accent); }
+.uml-actions { top: calc(var(--space-5) * 3); right: var(--space-4); padding: var(--space-1); display: flex; gap: var(--space-1); }
+.uml-placement { padding: var(--space-2) var(--space-3); top: calc(var(--space-5) * 3); left: 50%; transform: translateX(-50%); font-size: .76rem; }
+.uml-inspector { padding: var(--space-3); display: grid; gap: var(--space-2); }
+.uml-workspace h2 { font-size: .93rem; margin: 0 0 var(--space-1); }
+.uml-workspace label { display: grid; gap: var(--space-1); color: var(--ink-soft); font-size: .77rem; }
+.uml-workspace textarea, .uml-inspector input, .uml-inspector select { width: 100%; min-width: 0; padding: var(--space-2); border: 1px solid var(--grid); background: var(--panel); border-radius: var(--space-1); color: var(--ink); font: inherit; }
+.uml-workspace textarea { resize: vertical; min-height: 60px; }
+.uml-zoom { display: flex; bottom: var(--space-4); right: var(--space-4); padding: var(--space-1); gap: var(--space-1); }
+.uml-assistant, .uml-export { top: calc(var(--space-5) * 4 + var(--space-4)); bottom: calc(var(--space-5) * 2 + var(--space-1)); right: var(--space-4); width: min(310px, calc(100% - var(--space-5) * 2)); padding: var(--space-3); overflow: auto; }
+.uml-assistant form { display: grid; gap: var(--space-2); }
+.uml-chat-log p { display: grid; gap: var(--space-1); font-size: .83rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.uml-chat-log strong { color: var(--accent); }
+.uml-review { border: 1px dashed var(--accent); border-radius: var(--space-2); padding: var(--space-2); margin-bottom: var(--space-3); font-size: .83rem; }
+.uml-export { z-index: 5; width: min(500px, calc(100% - var(--space-5) * 2)); }
+.uml-export pre { white-space: pre-wrap; overflow-wrap: anywhere; font: .8rem/1.45 ui-monospace, monospace; }
+.uml-error { z-index: 6; bottom: var(--space-4); left: var(--space-4); width: min(440px, 70%); padding: var(--space-2) var(--space-3); color: var(--danger); font-size: .8rem; }
+.uml-shape {
+  position: relative; width: 150px; min-height: 54px; display: grid; place-content: center; text-align: center;
+  gap: var(--space-1); padding: var(--space-2); border: 1px solid var(--ink-soft); border-radius: var(--space-3); background: var(--panel); color: var(--ink);
+}
+.uml-shape strong { font-size: .78rem; overflow-wrap: anywhere; }
+.uml-symbol { display: none; }
+.uml-initial, .uml-final, .uml-decision, .uml-merge, .uml-fork, .uml-join {
+  border-color: transparent; background: transparent; width: 108px;
+}
+.uml-initial .uml-symbol, .uml-final .uml-symbol, .uml-decision .uml-symbol,
+.uml-merge .uml-symbol, .uml-fork .uml-symbol, .uml-join .uml-symbol {
+  display: block; line-height: 1; font-size: 25px;
+}
+.uml-shape .react-flow__handle { width: 9px; height: 9px; background: var(--accent); border: 1px solid var(--panel); }
+.uml-connecting .react-flow__handle { box-shadow: 0 0 0 var(--space-1) var(--panel-alt); }
+.react-flow__node.selected .uml-shape { outline: 2px solid var(--accent); outline-offset: var(--space-1); }
+.uml-highlight { outline: 2px solid var(--accent); outline-offset: var(--space-1); }
+.uml-cursor { position: absolute; bottom: calc(0px - var(--space-5)); right: calc(0px - var(--space-5) - var(--space-2)); color: var(--panel); background: var(--accent); border-radius: var(--space-1); padding: var(--space-1) var(--space-2); white-space: nowrap; font-size: .68rem; animation: uml-cursor-in 300ms ease-out; }
+@keyframes uml-cursor-in { from { opacity: 0; transform: translate(var(--space-2), var(--space-3)); } to { opacity: 1; transform: translate(0, 0); } }
+@media (prefers-reduced-motion: reduce) { .uml-cursor { animation: none; } }
+@media (max-width: 700px) {
+  .uml-toolbar { left: var(--space-2); transform: none; max-width: calc(100% - var(--space-4)); }
+  .uml-toolbar button { padding-inline: var(--space-1); font-size: .72rem; }
+  .uml-left-dock { left: var(--space-2); top: calc(var(--space-5) * 2 + var(--space-4)); width: min(160px, 40%); }
+  .uml-actions { right: var(--space-2); top: calc(var(--space-5) * 2 + var(--space-4)); }
+  .uml-placement { top: calc(var(--space-5) * 4 + var(--space-1)); }
+}
+.uml-title-caption { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); color: var(--ink-soft); font-size: .72rem; }
+.uml-title-caption button { font-size: .7rem; padding: var(--space-1); }
+.uml-new { display: grid; grid-template-columns: 1fr auto; gap: var(--space-1); font-size: .75rem; }
+.uml-new p { grid-column: 1 / -1; margin: 0; }
+.uml-shape .uml-symbol { margin-inline: auto; }
+.uml-initial .uml-symbol, .uml-final .uml-symbol { width: 16px; height: 16px; border-radius: 50%; background: var(--ink); }
+.uml-final .uml-symbol { width: 23px; height: 23px; border: 2px solid var(--ink); box-shadow: inset 0 0 0 3px var(--paper); }
+.uml-decision .uml-symbol, .uml-merge .uml-symbol { width: 23px; height: 23px; border: 1px solid var(--ink); transform: rotate(45deg) scale(.8); background: var(--panel); }
+.uml-fork .uml-symbol, .uml-join .uml-symbol { width: 76px; height: 5px; border-radius: var(--space-2); background: var(--ink); }
+.uml-suggested { outline: 2px dashed var(--accent); outline-offset: var(--space-1); }
+.uml-workspace .react-flow__edge-path { stroke: var(--ink-soft); stroke-width: 1.6; }
+.uml-workspace .react-flow__edge.selected .react-flow__edge-path { stroke: var(--accent); stroke-width: 2.3; }
+.uml-workspace .react-flow__edge-path.uml-edge-suggested { stroke-dasharray: 5 4; }
+.uml-edge-label { position: absolute; z-index: 2; padding: var(--space-1) var(--space-2); border: 1px solid transparent; border-radius: var(--space-1); background: var(--panel); color: var(--ink); font: inherit; font-size: .74rem; white-space: nowrap; }
+.uml-edge-label:hover { border-color: var(--accent); }
+.uml-edge-label-edit { width: 9rem; border-color: var(--accent); text-align: center; }
+main.main-activity { grid-template-rows: minmax(0, 1fr); }
+@media (max-height: 500px) { .uml-workspace { min-height: 250px; } }
+.uml-workspace button.uml-primary { background: var(--accent); color: var(--panel); }
+.uml-workspace button.uml-primary:not(:disabled):hover { background: color-mix(in srgb, var(--accent) 85%, var(--ink)); border-color: var(--accent); color: var(--panel); }
+.uml-assistant button[type="submit"] { justify-self: end; min-width: 72px; }

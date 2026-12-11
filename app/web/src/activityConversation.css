@@ -1,0 +1,36 @@
+/* The message list scrolls. Keep the composer in view while a reply grows. */
+.uml-workspace .uml-assistant { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 0; padding: 0; overflow: hidden; width: min(380px, calc(100% - 32px)); background: var(--panel); }
+.conversation-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; border-bottom: 1px solid var(--grid); }
+.uml-workspace .conversation-header h2 { margin: 0; font-size: .88rem; font-weight: 650; }
+.conversation-header span { display: block; margin-top: 3px; color: var(--ink-soft); font-size: .7rem; }
+.uml-workspace button.conversation-close { padding: 0; width: 28px; height: 28px; color: var(--ink-soft); background: transparent; font-size: 1.25rem; }
+.uml-workspace .conversation-log { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 18px; scrollbar-width: thin; }
+.conversation-empty { display: flex; min-height: 260px; height: 100%; flex-direction: column; align-items: flex-start; justify-content: center; color: var(--ink-soft); }
+.conversation-empty-mark { font-size: 2rem; line-height: 1; color: var(--accent); margin-bottom: 16px; }
+.conversation-empty h3 { margin: 0 0 10px; color: var(--ink); font-size: 1rem; font-weight: 600; letter-spacing: -.025em; }
+.uml-workspace .conversation-empty p { display: block; margin: 0 0 20px; font-size: .84rem; line-height: 1.6; }
+.conversation-empty > span:last-child { font-size: .75rem; line-height: 1.6; }
+.conversation-message { margin-bottom: 24px; font-size: .86rem; line-height: 1.65; }
+.conversation-author { display: block; margin-bottom: 6px; font-size: .65rem; font-weight: 650; color: var(--ink-soft); }
+.conversation-message-content { overflow-wrap: anywhere; }
+.conversation-message-user .conversation-message-content { white-space: pre-wrap; }
+.conversation-message-user { margin-left: 26px; padding: 12px 14px; border-radius: 14px 14px 3px 14px; background: var(--panel-alt); }
+.conversation-message-assistant { padding: 0 4px; }
+.conversation-stream-cursor { display: inline-block; width: 5px; height: 13px; margin-left: 4px; vertical-align: -.1em; border-radius: 2px; background: var(--accent); animation: conversation-cursor 1s step-end infinite; }
+.conversation-progress { display: flex; gap: 8px; align-items: center; color: var(--ink-soft); font-size: .72rem; padding: 0 4px 6px; }
+.conversation-progress-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: conversation-cursor 1s ease-in-out infinite; }
+.uml-workspace .conversation-review { margin: 0 14px 12px; border-radius: 10px; padding: 12px; }
+.conversation-review p { margin: 0 0 8px; }
+.conversation-review > div { display: flex; gap: 4px; }
+.uml-workspace .conversation-compose { display: block; padding: 12px 14px 14px; border-top: 1px solid var(--grid); }
+.uml-workspace .conversation-compose label { margin: 0 0 8px; font-size: .68rem; font-weight: 500; }
+.conversation-input-wrap { position: relative; padding: 0; border: 1px solid var(--grid); border-radius: 14px; background: var(--panel); }
+.conversation-input-wrap:focus-within { border-color: var(--accent); }
+.uml-workspace .conversation-input-wrap textarea { display: block; padding: 12px 44px 12px 12px; margin: 0; min-height: 76px; max-height: 180px; border: 0; border-radius: inherit; outline: none; box-shadow: none; resize: vertical; line-height: 1.6; font-size: .84rem; background: transparent; }
+.uml-workspace .uml-assistant button.conversation-send { position: absolute; right: 8px; bottom: 8px; display: grid; place-items: center; width: 28px; min-width: 28px; height: 28px; padding: 0; border-radius: 9px; border: 0; color: var(--panel); background: var(--ink); }
+.uml-workspace button.conversation-send:not(:disabled):hover { color: var(--panel); background: var(--accent); }
+.conversation-send svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.conversation-send svg rect { fill: currentColor; stroke: none; }
+.conversation-compose-hint { display: block; margin-top: 7px; color: var(--ink-soft); font-size: .6rem; text-align: center; }
+@keyframes conversation-cursor { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .conversation-stream-cursor, .conversation-progress-dot { animation: none; } }

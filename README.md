@@ -6,6 +6,10 @@ Scaffold Studio is a local UML activity editor. Draw a workflow, ask LFM3 to add
 
 The broader architecture, scaffolding, and agent-workflow experiments are available in the **Design** and **Process** tabs.
 
+![Activity canvas and formatted conversation](docs/images/conversation-markdown.png)
+
+*Current editor with a formatted sample conversation from the deterministic browser regression.*
+
 ### The larger vision
 
 This concept illustration shows where the project is heading. One nested, language-neutral design model should describe the software and the coding agent’s workflow, then produce both a project scaffold and linked agent instructions. Dashed proposals remain reviewable; shared rules check changes across the workflow.
@@ -40,7 +44,7 @@ The goal is not to make the model the architect or the authority. The goal is to
 - Detect Strategy-pattern smells, expand a pattern into reviewable commands, and convert a hand-authored sketch reading into a proposal.
 - Print a CSV score row from compiler, drift, and replay results. This is an evaluation utility; it does not run an agent or claim an experimental result.
 
-The interface uses a high-contrast Solarized-inspired palette and a drafting-grid canvas. Canvas nodes grow to fit long descriptions, and node sizing is shared with the ELK layout input. Node positions stay in React Flow during a drag and save after release, so movement does not wait on a server request each frame. API failures report the route and HTTP status when a server or proxy returns an empty or malformed body. See the [product plan](docs/PRODUCT_PLAN.md) for the browser and performance acceptance checks.
+The Activity editor uses compact icon tools, a labeled block palette, neutral surfaces, and a dot-grid canvas. Canvas nodes grow to fit long descriptions, and node sizing is shared with the ELK layout input. Node positions stay in React Flow during a drag and save after release, so movement does not wait on a server request each frame. API failures report the route and HTTP status when a server or proxy returns an empty or malformed body. See the [product plan](docs/PRODUCT_PLAN.md) for the browser and performance acceptance checks.
 
 ## Architecture
 
@@ -81,9 +85,9 @@ make server       # terminal 2: API on http://localhost:3001
 make web          # terminal 3: UI on http://localhost:5173
 ```
 
-Open <http://localhost:5173>. The **Activity** workspace starts with a sample order workflow. Choose a UML block and place it on the canvas, connect handles, and select a block or flow to edit its label. Save the workflow before closing the editor. The workspace stores the semantic document and chat locally in `.studio/activity.json.workspace.json`; the browser remembers canvas geometry separately.
+Open <http://localhost:5173>. The **Activity** workspace starts with a sample order workflow. Choose a UML block and place it on the canvas, connect handles, and select a block or flow to edit its label. Drag a selected arrow endpoint to reconnect it; its guard stays attached. Save the workflow before closing the editor. The workspace stores the semantic document and chat locally in `.studio/activity.json.workspace.json`; the browser remembers canvas geometry separately.
 
-Open the assistant to ask LFM3 a question or request a diagram edit. Rust validates the complete command batch. The workspace applies valid additions and shows a preview for edits or removals of existing content. **Undo** restores the previous editor action. **Export** checks the saved workflow for completeness and creates a Markdown preview. Download it as `README.md`. If LFM3 is unavailable, export uses the deterministic Rust flow reference.
+Open the assistant to ask LFM3 a question or request a diagram edit. Your message appears immediately, and the reply streams as formatted Markdown, including tables, lists, quotes, and code blocks. Enter sends; Shift+Enter inserts a new line. Stop retains the partial reply. Rust validates the complete command batch. The workspace applies valid additions and shows a preview for edits or removals of existing content. **Undo** restores the previous editor action. **Export** checks the saved workflow for completeness and creates a Markdown preview. Download it as `README.md`. If LFM3 is unavailable, export uses the deterministic Rust flow reference.
 
 The **Design** and **Process** tabs retain the prototype workflows. The Design Scratchpad uses its existing NanoI1 setup. Use the [local AI guide](docs/LOCAL_AI.md) for model paths and optional speech transcription. [Product plan](docs/PRODUCT_PLAN.md) · [Interface design](DESIGN.md)
 
@@ -107,7 +111,7 @@ Run `studio` without arguments for the full usage text. `studio score` prints on
 
 This is an actively developed prototype. Rust owns graph validity; model output is an untrusted proposal. The Activity workspace supports incomplete drafts, atomic saves, revision checks, reviewed updates and removals, and deterministic Markdown export when inference fails.
 
-The verified repository gate includes 71 Rust tests, 28 server tests, 12 web tests, and TypeScript checks. The production web build passes. A current Chromium regression verifies keyboard placement and undo, keyboard Connect, inline guard save/reload, and the assistant open and closed with no page errors.
+The verified repository gate includes 71 Rust tests, 29 server tests, 13 web tests, and TypeScript checks. The production web build passes. A current Chromium regression verifies keyboard placement and undo, keyboard Connect, inline guard save/reload, and the assistant open and closed with no page errors. The conversation regression uses a deterministic streaming runtime to check immediate messages, Markdown formatting, interruption, history reload, and export rendering.
 
 On an Intel Core i5-8250U, the current 100-node/150-flow browser profile measured a 16.8 ms p95 frame interval for drag, and 50 ms for pan during LFM3 inference. The 16.7 ms target remains open. The request reached first content in 17.11 seconds and was cancelled after 25.18 seconds. See the [browser verification report](docs/activity-browser-verification.md) for workload, runtime, and dropped-frame counts.
 

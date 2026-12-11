@@ -15,7 +15,7 @@ export function ActivityPalette({ placing, disabled, active, onSelect, onPlace }
   const flow = useReactFlow();
   return <aside className="uml-palette uml-panel" data-active={active} aria-label="UML block palette">
     <h2>Blocks</h2>
-    {activityNodeKinds.map((kind) => <button key={kind} aria-pressed={placing === kind} disabled={disabled}
+    {activityNodeKinds.map((kind) => <button key={kind} title={`Place ${kinds[kind].label.toLowerCase()}`} aria-pressed={placing === kind} disabled={disabled}
       onClick={(event) => {
         if (event.detail !== 0) { onSelect(kind); return; }
         const workspace = event.currentTarget.closest(".uml-workspace")?.getBoundingClientRect();

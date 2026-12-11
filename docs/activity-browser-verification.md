@@ -22,6 +22,19 @@ On December 11, 2026, Chromium Headless Shell 159.0.8154.6 verified the current 
 
 The run passed. It does not reverify live model edits, the model cursor, pointer handle connections, or export. Those earlier checks remain described above.
 
+## Conversation and manual editing refresh
+
+The next interface pass uses compact icon tools, neutral surfaces, a smaller block palette, and a conversation panel with a fixed composer and a scrolling message list. Messages and exports render Markdown through react-markdown and remark-gfm. Raw model HTML is not executed.
+
+The Chromium regression uses a deterministic streaming model double through the real Bun inference adapter. It checks an immediate user message, visible partial reply before completion, headings, emphasis, tables and code blocks, a composer inside the viewport, preserved next-turn text, and a disabled inline guard while a request is pending. It then stops a reply, confirms its partial text remains visible, reloads persisted chat, and verifies formatted export. This checks the interface and protocol handoff; it does not measure LFM3 output quality or latency.
+
+- [Formatted conversation](images/conversation-markdown.png)
+- [Formatted export](images/export-markdown.png)
+
+A pointer check sampled eight drag positions: each moved the block and changed the attached arrow path, and the block did not snap back after release. A separate reconnection check drags a selected arrow target to another block, saves through Rust while keeping the guard, and undoes the change in one step. These passing cases do not explain every manual freeze reported by the user; broader gesture coverage remains useful.
+
+For a repeat, use a fresh disposable backend, run `bun experiments/activity-browser/model-double.ts` instead of LFM3 on port 9931, and run `node experiments/activity-browser/conversation.cjs` with the browser variables described below. The model double deliberately emits fixed sample Markdown. Run `node experiments/activity-browser/reconnect.cjs` against a separate disposable workspace because it replaces the graph.
+
 ## Canvas performance
 
 The benchmark seeds 100 nodes and 150 flows through the real save endpoint and checks Chromium renders all 100 and 150 at the test camera. Each gesture moves the pointer through 70 positions. The verifier checks actual node movement during drag and camera movement during pan. It records `requestAnimationFrame` intervals and estimates missed 60 Hz frames by rounding each interval to multiples of 16.67 ms. The target is p95 at or below 16.7 ms.

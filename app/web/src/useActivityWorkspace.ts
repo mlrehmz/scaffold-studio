@@ -34,6 +34,7 @@ export function useActivityWorkspace() {
   const [text, setText] = useState("");
   const [progress, setProgress] = useState("");
   const [reply, setReply] = useState("");
+  const [chatMessages, setChatMessages] = useState<Workspace["messages"]>([]);
   const [preview, setPreview] = useState<{ id: string; diagram: ActivityDiagram } | null>(null);
   const [highlight, setHighlight] = useState<string[]>([]);
   const [spec, setSpec] = useState<Spec | null>(null);
@@ -47,7 +48,7 @@ export function useActivityWorkspace() {
   useEffect(() => {
     let active = true;
     activityClient.load().then((state) => {
-      if (active) { setWorkspace(state); setDraft(readDraft(state)); }
+      if (active) { setWorkspace(state); setDraft(readDraft(state)); setChatMessages(state.messages); }
     }).catch((reason: Error) => { if (active) setError(reason.message); });
     return () => {
       active = false;
@@ -90,10 +91,10 @@ export function useActivityWorkspace() {
   }, []);
   const chooseEdge = useCallback((index: number) => { setSelected(null); setEdgeIndex(index); }, []);
   const editGuard = useCallback((index: number, label: string) => {
-    if (!draft || !draft.flows[index] || draft.flows[index].label === label.trim()) return;
+    if (!draft || busy || preview || !draft.flows[index] || draft.flows[index].label === label.trim()) return;
     change({ view, diagram: { ...draft, flows: draft.flows.map((edge, at) =>
       at === index ? { ...edge, label: label.trim() } : edge) } });
-  }, [draft, view, change]);
+  }, [draft, view, change, busy, preview]);
   const cameraChanged = useCallback((camera: NonNullable<View["camera"]>) => {
     setView((previous) => ({ ...previous, camera }));
   }, []);
@@ -116,6 +117,13 @@ export function useActivityWorkspace() {
     change({ view, diagram: { ...draft, flows: [...draft.flows, { from, to, label: "" }] } });
     chooseEdge(draft.flows.length);
     void activityClient.telemetry({ type: "usage", action: "connection" });
+  }, [draft, preview, busy, change, chooseEdge, view]);
+
+  const reconnect = useCallback((index: number, from: string, to: string) => {
+    if (!draft || preview || busy || !draft.flows[index]) return;
+    change({ view, diagram: { ...draft, flows: draft.flows.map((edge, at) =>
+      at === index ? { ...edge, from, to } : edge) } });
+    chooseEdge(index);
   }, [draft, preview, busy, change, chooseEdge, view]);
 
   const reviewChanges = useMemo(() => draft ? reviewDelta(draft, preview?.diagram) : emptyReview, [draft, preview]);
@@ -165,24 +173,30 @@ export function useActivityWorkspace() {
     const controller = new AbortController();
     abort.current = controller;
     const requestId = crypto.randomUUID();
-    setProgress("Waiting for LFM3…"); setReply("");
+    const instruction = text.trim();
+    let streamedReply = "";
+    setChatMessages((messages) => [...messages, { role: "user", content: instruction }]);
+    setText(""); setProgress("Waiting for LFM3…"); setReply("");
     void run(async () => {
       try {
         const saved = await save(workspace, current.diagram, requestId);
-        const result = await activityClient.chat(saved.revision, requestId, selected ? [selected] : [], text.trim(), controller.signal,
-          (stage) => setProgress(stage === "responding" ? "LFM3 is responding…" : "LFM3 is thinking…"), setReply);
+        const result = await activityClient.chat(saved.revision, requestId, selected ? [selected] : [], instruction, controller.signal,
+          (stage) => setProgress(stage === "responding" ? "LFM3 is responding…" : "LFM3 is thinking…"), (value) => { streamedReply = value; setReply(value); });
         if (result.workspace.revision !== saved.revision) {
           setUndo((history) => [...history.slice(-79), { diagram: saved.diagram, view: latestView.current }]); setRedo([]);
         }
         setWorkspace(result.workspace);
+        setChatMessages((messages) => [...messages, { role: "assistant", content: result.reply }]);
         const additions = result.addedIds ?? result.workspace.diagram.nodes
           .filter(({ id }) => !saved.diagram.nodes.some((node) => node.id === id)).map(({ id }) => id);
         const positions = placeModelNodes({ previous: saved.diagram, next: result.workspace.diagram,
           positions: latestView.current.positions, selected, center: canvasCenter() });
         setView({ ...latestView.current, positions }); setDraft(result.workspace.diagram);
         if (result.preview) setPreview({ id: requestId, diagram: result.preview });
-        indicate(additions.length ? additions : result.focusIds ?? []); setText("");
+        indicate(additions.length ? additions : result.focusIds ?? []);
       } catch (reason) {
+        const notice = controller.signal.aborted ? "Response stopped." : reason instanceof Error ? reason.message : "The assistant could not finish. Retry your message.";
+        setChatMessages((messages) => [...messages, { role: "assistant", content: [streamedReply, `> ${notice}`].filter(Boolean).join("\n\n") }]);
         if (!controller.signal.aborted) throw reason;
       } finally { setProgress(""); setReply(""); abort.current = null; }
     });
@@ -209,7 +223,7 @@ export function useActivityWorkspace() {
     confirmNew, busy, dirty, reviewChanges, locked, staleSpec, visible, visibleView,
     setPlacing, setHand, setConnecting, setPalette, setKeyboardTarget, showAssistant, setText, setSpec, setError, setConfirmNew,
     setWorkspace, setDraft, setPreview, change, choose, chooseEdge, editGuard, cameraChanged, move, place,
-    connect, restore, save, run, ask, indicate, updateNode, canvasCenter, modelPositions,
+    connect, reconnect, chatMessages, restore, save, run, ask, indicate, updateNode, canvasCenter, modelPositions,
     latestView: latestView.current, cancelAssistant: () => abort.current?.abort(),
   };
 }

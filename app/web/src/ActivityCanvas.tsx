@@ -35,13 +35,14 @@ interface Props {
   onSelect: (id: string | null) => void;
   onEdge: (index: number) => void;
   onConnect: (from: string, to: string) => void;
+  onReconnect: (index: number, from: string, to: string) => void;
   onEditGuard: (index: number, label: string) => void;
   onMove: (id: string, point: XYPosition) => void;
   onCamera: (camera: Viewport) => void;
 }
 
 type Shape = Node<{ item: ActivityNode; highlight: boolean; preview: boolean }, "uml">;
-type ActivityEdge = Edge<{ label: string; index: number; preview: boolean; onSelect: (index: number) => void; onEdit: (index: number, label: string) => void }, "uml">;
+type ActivityEdge = Edge<{ label: string; index: number; preview: boolean; disabled: boolean; onSelect: (index: number) => void; onEdit: (index: number, label: string) => void }, "uml">;
 
 const UmlShape = memo(function UmlShape({ data }: NodeProps<Shape>) {
   const { item, highlight, preview } = data;
@@ -67,7 +68,7 @@ const ActivityFlowEdge = memo(function ActivityFlowEdge(props: EdgeProps<Activit
       className={props.data?.preview ? "uml-edge-suggested" : undefined} />
     <EdgeLabelRenderer>
       {props.selected ? <input aria-label="Branch guard on canvas" className="uml-edge-label uml-edge-label-edit"
-        key={props.id + label} defaultValue={label} placeholder="Add guard" style={position}
+        disabled={props.data?.disabled} key={props.id + label} defaultValue={label} placeholder="Add guard" style={position}
         onClick={(event) => event.stopPropagation()} onBlur={(event) => edit(event.target.value)}
         onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />
         : label && <button type="button" className="uml-edge-label" style={position}
@@ -78,6 +79,7 @@ const ActivityFlowEdge = memo(function ActivityFlowEdge(props: EdgeProps<Activit
   </>;
 });
 const edgeTypes = { uml: ActivityFlowEdge };
+const initialFit = { padding: 0.25, maxZoom: 1 };
 
 /** Keeps chat-only renders out of React Flow. */
 export const ActivityCanvas = memo(function ActivityCanvas(props: Props) {
@@ -92,9 +94,9 @@ export const ActivityCanvas = memo(function ActivityCanvas(props: Props) {
   useEffect(() => setNodes(projection), [projection, setNodes]);
   const edges = useMemo<ActivityEdge[]>(() => props.diagram.flows.map((item, index) => ({
     id: String(index), type: "uml", source: item.from, target: item.to,
-    selected: props.edgeIndex === index, data: { label: item.label, index, preview: props.previewEdges.includes(index), onSelect: props.onEdge, onEdit: props.onEditGuard },
+    selected: props.edgeIndex === index, data: { label: item.label, index, preview: props.previewEdges.includes(index), disabled: props.connectDisabled, onSelect: props.onEdge, onEdit: props.onEditGuard },
     markerEnd: { type: MarkerType.ArrowClosed, width: 17, height: 17, color: "var(--ink-soft)" },
-  })), [props.diagram.flows, props.edgeIndex, props.previewEdges, props.onEdge, props.onEditGuard]);
+  })), [props.diagram.flows, props.edgeIndex, props.previewEdges, props.onEdge, props.onEditGuard, props.connectDisabled]);
   const gesture = useFrameSample();
 
   function connect({ source, target }: Connection) {
@@ -104,6 +106,8 @@ export const ActivityCanvas = memo(function ActivityCanvas(props: Props) {
   return (
     <ReactFlow<Shape, ActivityEdge> nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes}
       className={props.connecting ? "uml-connecting" : undefined}
+      edgesReconnectable={!props.connectDisabled} reconnectRadius={18}
+      onReconnect={(edge, connection) => { if (connection.source && connection.target) props.onReconnect(Number(edge.id), connection.source, connection.target); }}
       onNodesChange={onNodesChange} onConnect={connect} onNodeClick={(_, node) => props.onSelect(node.id)}
       onEdgeClick={(_, edge) => props.onEdge(Number(edge.id))}
       onEdgeDoubleClick={(_, edge) => props.onEdge(Number(edge.id))}
@@ -111,7 +115,7 @@ export const ActivityCanvas = memo(function ActivityCanvas(props: Props) {
       nodesDraggable={!props.hand && !props.pending} nodesConnectable={!props.hand && !props.connectDisabled}
       onNodeDragStart={() => gesture.start("drag")} onNodeDragStop={(_, node) => { gesture.stop(); props.onMove(node.id, node.position); }}
       onMoveStart={(event) => { if (event) gesture.start("pan"); }} onMoveEnd={(event, camera) => { if (event) gesture.stop(); props.onCamera(camera); }}
-      defaultViewport={props.view.camera} fitView={!props.view.camera} panOnDrag={props.hand ? true : [1, 2]}
+      defaultViewport={props.view.camera} fitView={!props.view.camera} fitViewOptions={initialFit} panOnDrag={props.hand ? true : [1, 2]}
       minZoom={0.15} maxZoom={2.5} panOnScroll={props.hand} zoomOnScroll={!props.hand} zoomOnPinch deleteKeyCode={null}
       proOptions={{ hideAttribution: true }}>
       <Background color="var(--grid)" gap={22} size={1} />

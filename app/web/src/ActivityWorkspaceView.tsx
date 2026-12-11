@@ -4,6 +4,7 @@ import type { KeyboardEvent } from "react";
 import type { ActivityDiagram } from "../../server/src/types";
 import { activityClient } from "./activityClient";
 import { ActivityAssistant } from "./ActivityAssistant";
+import { MarkdownContent } from "./MarkdownContent";
 import { ActivityCanvas, kinds, type View } from "./ActivityCanvas";
 import { ActivityPalette } from "./ActivityPalette";
 import { buildActivityGraph } from "./activityGraph";
@@ -28,7 +29,7 @@ function LoadedWorkspace({ model }: { model: ReadyModel }) {
       placing={model.locked ? null : model.placing} hand={model.hand} connecting={model.connecting} pending={!!model.preview} connectDisabled={model.locked}
       previewIds={model.reviewChanges.ids} previewEdges={model.reviewChanges.edges} highlight={model.highlight}
       onPlace={model.place} onSelect={model.choose} onEdge={model.chooseEdge} onConnect={model.connect}
-      onEditGuard={model.editGuard} onCamera={model.cameraChanged} onMove={model.move} />
+      onEditGuard={model.editGuard} onReconnect={model.reconnect} onCamera={model.cameraChanged} onMove={model.move} />
     <ActivityToolbar model={model} flow={flow} />
     <ActivityDock model={model} />
     <ActivityZoom flow={flow} selected={model.selected} />
@@ -43,19 +44,36 @@ function LoadedWorkspace({ model }: { model: ReadyModel }) {
 
 function ActivityToolbar({ model, flow }: { model: ReadyModel; flow: ReturnType<typeof useReactFlow> }) {
   return <div className="uml-toolbar" role="toolbar" aria-label="Activity tools">
-    <button aria-pressed={!model.hand && !model.connecting} onClick={() => { model.setHand(false); model.setConnecting(false); model.setPlacing(null); model.setPalette(false); }}>Select</button>
-    <button aria-pressed={model.hand} onClick={() => { model.setHand(true); model.setConnecting(false); model.setPlacing(null); model.setPalette(false); }}>Hand</button>
-    <button aria-pressed={model.connecting} onClick={() => { model.setHand(false); model.setConnecting(!model.connecting); model.setPlacing(null); model.setPalette(false); }}>Connect</button>
-    <button aria-pressed={model.palette} disabled={model.locked} onClick={() => model.setPalette(!model.palette)}>＋ Add block</button>
-    <button disabled={model.locked || !model.undo.length} onClick={() => model.restore("undo")}>Undo</button>
-    <button disabled={model.locked || !model.redo.length} onClick={() => model.restore("redo")}>Redo</button>
-    <button disabled={model.locked} onClick={() => void model.run(async () => {
+    <button className="uml-icon-tool" aria-label="Select" title="Select and move blocks" aria-pressed={!model.hand && !model.connecting} onClick={() => { model.setHand(false); model.setConnecting(false); model.setPlacing(null); model.setPalette(false); }}><ToolIcon name="select" /></button>
+    <button className="uml-icon-tool" aria-label="Hand" title="Pan the canvas" aria-pressed={model.hand} onClick={() => { model.setHand(true); model.setConnecting(false); model.setPlacing(null); model.setPalette(false); }}><ToolIcon name="hand" /></button>
+    <button className="uml-icon-tool" aria-label="Connect" title="Connect block handles" aria-pressed={model.connecting} onClick={() => { model.setHand(false); model.setConnecting(!model.connecting); model.setPlacing(null); model.setPalette(false); }}><ToolIcon name="connect" /></button>
+    <span className="uml-tool-divider" aria-hidden />
+    <button className="uml-icon-tool" aria-label="Add block" title="Choose a block" aria-pressed={model.palette} disabled={model.locked} onClick={() => model.setPalette(!model.palette)}><ToolIcon name="add" /></button>
+    <button className="uml-icon-tool" aria-label="Undo" title="Undo (Ctrl/Cmd Z)" disabled={model.locked || !model.undo.length} onClick={() => model.restore("undo")}><ToolIcon name="undo" /></button>
+    <button className="uml-icon-tool" aria-label="Redo" title="Redo (Ctrl/Cmd Shift Z)" disabled={model.locked || !model.redo.length} onClick={() => model.restore("redo")}><ToolIcon name="redo" /></button>
+    <span className="uml-tool-divider" aria-hidden />
+    <button className="uml-icon-tool" aria-label="Arrange" title="Arrange diagram" disabled={model.locked} onClick={() => void model.run(async () => {
       const graph = buildActivityGraph(model.current.diagram);
       const positions = await layout(graph.nodes, graph.edges);
       model.change({ ...model.current, view: { ...model.view, positions } });
       window.requestAnimationFrame(() => void flow.fitView({ padding: 0.22 }));
-    })}>Arrange</button>
+    })}><ToolIcon name="arrange" /></button>
   </div>;
+}
+
+type ToolName = "select" | "hand" | "connect" | "add" | "undo" | "redo" | "arrange";
+
+function ToolIcon({ name }: { name: ToolName }) {
+  const paths: Record<ToolName, string> = {
+    select: "M5 3l13 9-6 1-3 6-4-16z",
+    hand: "M8 12V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v5c0 5-3 7-7 7-3 0-5-2-6-4l-3-4a1.5 1.5 0 0 1 2-2l2 2",
+    connect: "M5 5h5v5H5z M14 14h5v5h-5z M10 7h6v7 M13 11l3 3 3-3",
+    add: "M12 5v14 M5 12h14",
+    undo: "M8 5L3 10l5 5 M3 10h10a6 6 0 0 1 6 6v3",
+    redo: "M16 5l5 5-5 5 M21 10H11a6 6 0 0 0-6 6v3",
+    arrange: "M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4",
+  };
+  return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={paths[name]} /></svg>;
 }
 
 function ActivityDock({ model }: { model: ReadyModel }) {
@@ -160,9 +178,9 @@ function ActivityActions({ model }: { model: ReadyModel }) {
 
 function AssistantPanel({ model }: { model: ReadyModel }) {
   const preview = model.preview;
-  return <ActivityAssistant messages={model.workspace.messages} progress={model.progress} reply={model.reply}
+  return <ActivityAssistant messages={model.chatMessages} progress={model.progress} reply={model.reply}
     selected={!!model.selected} text={model.text} onText={model.setText} onAsk={model.ask}
-    onCancel={model.cancelAssistant} busy={model.busy} locked={model.locked}
+    onCancel={model.cancelAssistant} onClose={() => model.showAssistant(false)} busy={model.busy} locked={model.locked}
     review={preview ? { removed: model.reviewChanges.removed, before: model.draft.flows.length, after: preview.diagram.flows.length } : undefined}
     onApply={() => {
       if (!preview) return;
@@ -186,7 +204,7 @@ function ActivityExport({ model }: { model: ReadyModel }) {
   return <aside className="uml-export uml-panel" aria-label="Markdown preview">
     <h2>Markdown preview</h2>
     <p>{spec.source === "model" ? "LFM3 and verified flows" : "Verified template"} · revision {spec.revision}{model.staleSpec && " · stale"}</p>
-    <pre>{spec.markdown}</pre>
+    <MarkdownContent text={spec.markdown} />
     <button disabled={!!model.staleSpec} onClick={() => download(spec.markdown)}>Download README.md</button>
     <button onClick={() => model.setSpec(null)}>Close</button>
   </aside>;

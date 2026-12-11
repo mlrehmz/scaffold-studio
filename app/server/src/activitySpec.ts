@@ -1,3 +1,4 @@
+// Model-assisted activity Markdown. The validated Rust rendering remains the fallback.
 import { completeLocally } from "./localModel";
 import type { ActivityDiagram } from "./types";
 
@@ -5,6 +6,7 @@ const SYSTEM_PROMPT = `Create implementation guidance in Markdown from the suppl
 
 export interface ActivitySpec { markdown: string; source: "model" | "template" }
 
+/** Keep model prose only when it preserves the source graph's labels and descriptions. */
 export async function draftActivitySpec(
   diagram: ActivityDiagram,
   fallback: string,

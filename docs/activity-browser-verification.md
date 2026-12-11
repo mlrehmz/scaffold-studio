@@ -24,7 +24,7 @@ The run passed. It does not reverify live model edits, the model cursor, pointer
 
 ## Conversation and manual editing refresh
 
-The next interface pass uses compact icon tools, neutral surfaces, a smaller block palette, and a conversation panel with a fixed composer and a scrolling message list. Messages and exports render Markdown through react-markdown and remark-gfm. Raw model HTML is not executed.
+The current interface uses compact icon tools, neutral surfaces, a smaller block palette, and a conversation panel with a fixed composer and a scrolling message list. Messages and exports render Markdown through react-markdown and remark-gfm. Raw model HTML is not executed.
 
 The Chromium regression uses a deterministic streaming model double through the real Bun inference adapter. It checks an immediate user message, visible partial reply before completion, headings, emphasis, tables and code blocks, a composer inside the viewport, preserved next-turn text, and a disabled inline guard while a request is pending. It then stops a reply, confirms its partial text remains visible, reloads persisted chat, and verifies formatted export. This checks the interface and protocol handoff; it does not measure LFM3 output quality or latency.
 

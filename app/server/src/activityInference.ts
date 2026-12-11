@@ -37,12 +37,14 @@ const schema = {
   additionalProperties: false,
 };
 
+/** Boundary for one local model turn; callbacks expose first-token timing and reply chunks before completion. */
 export type ActivityInference = (
   system: string,
   input: string,
   options: { signal: AbortSignal; commands?: boolean; firstToken?: () => void; reply?: (text: string) => void },
 ) => Promise<string>;
 
+/** Stream one request to the local chat-completions endpoint without applying diagram changes. */
 export async function runActivityModel(
   system: string,
   input: string,

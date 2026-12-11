@@ -1,6 +1,7 @@
 import type { ActivityDiagram } from "../../server/src/types";
 import type { GEdge, GNode } from "./graph";
 
+/** Map semantic activity nodes and flows to layout input without storing canvas coordinates in the graph. */
 export function buildActivityGraph(diagram: ActivityDiagram): { nodes: GNode[]; edges: GEdge[] } {
   return {
     nodes: diagram.nodes.map((node) => ({

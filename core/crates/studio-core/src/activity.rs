@@ -1,7 +1,11 @@
+//! Serializable UML activity graph types and their core invariants.
+//!
+//! This module owns semantic nodes and flows. Canvas positions are browser state and do not belong here.
 use crate::validate::is_valid_id;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 
+/// UML activity node kinds accepted by the document and command protocol.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ActivityNodeKind {
@@ -28,6 +32,7 @@ impl ActivityNodeKind {
     }
 }
 
+/// A stable-ID activity node with a user-facing label and optional implementation detail.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ActivityNode {
@@ -38,6 +43,7 @@ pub struct ActivityNode {
     pub description: String,
 }
 
+/// A directed control flow; `label` carries an optional branch guard.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ActivityFlow {
@@ -47,6 +53,7 @@ pub struct ActivityFlow {
     pub label: String,
 }
 
+/// Semantic activity graph. Layout and camera state are persisted separately by the browser.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ActivityDiagram {
@@ -56,6 +63,7 @@ pub struct ActivityDiagram {
 }
 
 impl ActivityDiagram {
+    /// Parse JSON and check the core node, ID, and flow invariants.
     pub fn from_json(text: &str) -> Result<Self, Vec<String>> {
         let diagram: ActivityDiagram = serde_json::from_str(text).map_err(|error| vec![error.to_string()])?;
         let errors = diagram.validate();
@@ -66,10 +74,12 @@ impl ActivityDiagram {
         }
     }
 
+    /// Serialize the semantic graph as readable JSON.
     pub fn to_json(&self) -> Result<String, serde_json::Error> {
         serde_json::to_string_pretty(self)
     }
 
+    /// Render node and flow references in the order stored in the document.
     pub fn to_markdown(&self) -> String {
         let labels: HashMap<&str, &str> = self
             .nodes

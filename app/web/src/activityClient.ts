@@ -1,4 +1,4 @@
-// Wire types and transport for the versioned activity workspace.
+/** Wire adapter for the versioned activity workspace; graph validity remains in the Rust core. */
 import type { ActivityDiagram } from "../../server/src/types";
 import type { ActivityTelemetryInput, ActivityWorkspace } from "../../server/src/activityTypes";
 export type { ActivityWorkspace as Workspace } from "../../server/src/activityTypes";

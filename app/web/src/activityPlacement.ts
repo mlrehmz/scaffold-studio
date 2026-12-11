@@ -1,4 +1,4 @@
-/** Places model-added blocks by the validated flows and the current canvas layout. */
+/** Place only newly added model blocks from validated flows, preserving every existing browser position. */
 import type { ActivityDiagram } from "../../server/src/types";
 import type { XYPosition } from "@xyflow/react";
 

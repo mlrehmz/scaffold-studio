@@ -8,6 +8,14 @@ import type { ActivityDiagram } from "./types";
 
 interface Turn { version: 1; requestId: string; baseRevision: number; selectedIds: string[]; text: string }
 
+/**
+ * Create the versioned activity routes around one local workspace file.
+ *
+ * A legacy activity JSON file is the first snapshot; the sample is used when neither file exists.
+ * Later writes use a temporary file and rename.
+ * Rust validates candidate diagrams, and stale revisions or failed writes leave the saved graph unchanged.
+ * The injected inference function keeps streaming and failure behavior replaceable in server tests.
+ */
 export function createActivityWorkspace(legacy: string, sample: string, modelEnabled: boolean, infer: ActivityInference = runActivityModel) {
   const path = `${legacy}.workspace.json`;
   const telemetry = `${legacy}.telemetry.jsonl`;

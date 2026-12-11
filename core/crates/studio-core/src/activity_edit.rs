@@ -51,10 +51,13 @@ enum Operation {
     },
 }
 
+/// A validated candidate graph and whether destructive or in-place edits need review.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ActivityEdit {
+    /// The full candidate after applying the ordered operation batch.
     pub diagram: ActivityDiagram,
+    /// True when the batch updates or removes existing nodes or flows.
     pub requires_review: bool,
 }
 
@@ -65,7 +68,7 @@ pub fn parse_draft(text: &str) -> Result<ActivityDiagram, String> {
     Ok(diagram)
 }
 
-/// Apply operations in order and return the validated candidate and review status.
+/// Apply an ordered batch to a draft, validate the result, and mark updates/removals for review.
 pub fn edit(text: &str) -> Result<ActivityEdit, String> {
     let Input {
         mut diagram,

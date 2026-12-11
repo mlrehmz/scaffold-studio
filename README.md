@@ -6,9 +6,14 @@ Scaffold Studio is a local UML activity editor. Draw a workflow, ask LFM3 to add
 
 The broader architecture, scaffolding, and agent-workflow experiments are available in the **Design** and **Process** tabs.
 
-![Activity canvas and formatted conversation](docs/images/conversation-markdown.png)
+<div align="center">
+  <img src="docs/images/conversation-markdown.png" alt="UML activity canvas with a formatted assistant conversation" width="49%">
+  <img src="docs/images/export-markdown.png" alt="Rendered Markdown workflow export in the editor" width="49%">
+</div>
 
-*Current editor with a formatted sample conversation from the deterministic browser regression.*
+*Current Activity editor, conversation, and Markdown preview. Both screenshots use fixed browser-regression content; they do not show generated model output.*
+
+[Product](#what-the-workspace-does) · [Architecture](#architecture) · [Quick start](#try-it-locally) · [Code map](#activity-editor-code-map) · [Verification](#validation-and-current-limits)
 
 ### The larger vision
 
@@ -62,9 +67,37 @@ flowchart LR
     Core --> Notes[Generated scaffold and agent notes]
 ```
 
-Rust is the authority for design validity. The server owns HTTP handling, proposal flow, saved conversation context, and in-memory undo history. The React app renders server state, collects interactions, and runs local conversation embeddings in a web worker; it does not reimplement architectural rules.
+Rust is the authority for design validity. In the Design workflow, Bun owns HTTP handling, proposal flow, saved conversation context, and server-side undo. In Activity, React owns gestures, selection, camera, local recovery, and session undo; Bun owns the versioned document and request lifecycle; Rust validates every semantic edit. The React app also runs local conversation embeddings in a web worker. It does not reimplement architectural rules.
 
 Neutral sample inputs and regression fixtures are versioned under `examples/` and `core/crates/studio-core/tests/`. Mutable designs, conversation memory, and generated notes stay under the ignored `.studio/` directory. Activity camera and layout state stay in the browser.
+
+### How an Activity edit travels
+
+The Activity editor follows the same trust boundary for hand edits and model proposals:
+
+```mermaid
+sequenceDiagram
+    actor Person
+    participant Browser as React canvas and chat
+    participant Server as Bun workspace
+    participant Model as Local LFM3 runtime
+    participant Core as Rust studio CLI
+    participant Disk as Local workspace file
+
+    Person->>Browser: Instruction and selected blocks
+    Browser->>Server: Request ID, base revision, instruction
+    Server->>Model: Current graph, relevant history, instruction
+    loop While the model is generating
+        Model-->>Server: Structured response chunks
+        Server-->>Browser: Visible reply text
+    end
+    Server->>Core: Candidate graph and operations
+    Core-->>Server: Validated candidate or error
+    Server->>Disk: Atomic versioned save
+    Server-->>Browser: Result, preview, or actionable error
+```
+
+Bun captures the document revision before inference. Reply text can stream while operation data stays buffered; Rust validates the complete candidate before it can change the graph. Additions may commit as one editor action. Changes and removals become a review preview, and approval checks the revision again. A write goes to a temporary file and is renamed into place. Editing allows incomplete drafts; Markdown export requires a complete activity. Canvas layout and undo stay in browser state, separate from the semantic document revision.
 
 | Part | Responsibility | Main tools |
 |---|---|---|
@@ -72,6 +105,25 @@ Neutral sample inputs and regression fixtures are versioned under `examples/` an
 | `app/server/` | HTTP API, proposal lifecycle, process and note endpoints, saved layout | Bun, TypeScript |
 | `app/web/` | Design and activity canvases, process view, chat, and local embeddings | React, React Flow, Vite, Transformers.js |
 | `.studio/` | Local working design, process files, notes, layout, and conversation memory | TOML, Markdown, JSON |
+
+### Activity editor code map
+
+Start at the workspace view, then follow the request boundary toward the Rust core. Each module owns one stage of the interaction.
+
+| File | Responsibility |
+|---|---|
+| [`ActivityWorkspaceView.tsx`](app/web/src/ActivityWorkspaceView.tsx) | Composes the canvas, block palette, inspector, assistant, save, and export controls. |
+| [`ActivityCanvas.tsx`](app/web/src/ActivityCanvas.tsx) | Renders UML nodes and directed flows, and handles pointer and keyboard canvas interactions. |
+| [`useActivityWorkspace.ts`](app/web/src/useActivityWorkspace.ts) | Owns browser draft recovery, selection, local layout, gesture-level undo, and assistant requests. |
+| [`activityClient.ts`](app/web/src/activityClient.ts) | Encodes workspace requests and decodes streamed chat events. |
+| [`activityGraph.ts`](app/web/src/activityGraph.ts) · [`activityPlacement.ts`](app/web/src/activityPlacement.ts) | Translate the semantic graph for layout and place model-added nodes without replacing existing positions. |
+| [`ActivityAssistant.tsx`](app/web/src/ActivityAssistant.tsx) · [`MarkdownContent.tsx`](app/web/src/MarkdownContent.tsx) | Render the conversation and safe, GitHub-flavored Markdown. |
+| [`activityWorkspace.ts`](app/server/src/activityWorkspace.ts) · [`activityTypes.ts`](app/server/src/activityTypes.ts) | Own Bun routes, version checks, document persistence, and the shared wire types. |
+| [`activityInference.ts`](app/server/src/activityInference.ts) · [`activitySpec.ts`](app/server/src/activitySpec.ts) | Stream local model output, define command instructions, and draft Markdown with a deterministic fallback. |
+| [`activityTelemetry.ts`](app/server/src/activityTelemetry.ts) | Record bounded local timing and outcome events without document or prompt content. |
+| [`activity.rs`](core/crates/studio-core/src/activity.rs) · [`activity_edit.rs`](core/crates/studio-core/src/activity_edit.rs) | Define the activity JSON model and validate draft edits and export-ready graphs. |
+
+Activity unit tests live beside the relevant TypeScript modules; Rust validator cases are in `core/crates/studio-core/tests/activity_edit.rs` and `activity_spec.rs`.
 
 ## Try it locally
 
@@ -121,8 +173,12 @@ Activity undo is held in the browser session. Saved graph and chat data stay on 
 
 ## Project map
 
-- [Interface principles](DESIGN.md) and [product plan](docs/PRODUCT_PLAN.md)
-- [Interaction references](docs/canvas-research.md) and [editable architecture sketches](docs/canvas-sketches.md)
-- [Local model setup](docs/LOCAL_AI.md)
-- [Protocol and CPU evaluation](docs/activity-protocol-research.md)
-- [Browser evidence and remaining gates](docs/activity-browser-verification.md)
+| Document | What it covers |
+|---|---|
+| [`DESIGN.md`](DESIGN.md) | Current interface principles, UML symbols, tool states, conversation, and reduced motion. |
+| [`docs/PRODUCT_PLAN.md`](docs/PRODUCT_PLAN.md) | Product scope, state ownership, protocol behavior, and release gates. |
+| [`docs/canvas-research.md`](docs/canvas-research.md) · [`docs/canvas-prototype-comparison.md`](docs/canvas-prototype-comparison.md) | Interaction references and the comparison that informed the canvas layout. |
+| [`docs/canvas-sketches.md`](docs/canvas-sketches.md) | Editable architecture and interaction sketch references. |
+| [`docs/LOCAL_AI.md`](docs/LOCAL_AI.md) | Local model setup and runtime boundaries. |
+| [`docs/activity-protocol-research.md`](docs/activity-protocol-research.md) | Versioned command protocol, failure cases, CPU model measurements, and limits. |
+| [`docs/activity-browser-verification.md`](docs/activity-browser-verification.md) | Browser interactions, screenshots, performance measurements, and reproduction notes. |

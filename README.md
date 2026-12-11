@@ -107,7 +107,7 @@ Run `studio` without arguments for the full usage text. `studio score` prints on
 
 This is an actively developed prototype. Rust owns graph validity; model output is an untrusted proposal. The Activity workspace supports incomplete drafts, atomic saves, revision checks, reviewed updates and removals, and deterministic Markdown export when inference fails.
 
-The verified repository gate includes 71 Rust tests, 28 server tests, 12 web tests, and TypeScript checks. The production web build passes. The new palette, Connect tool, and inline guard editing still need a focused browser save/reload check.
+The verified repository gate includes 71 Rust tests, 28 server tests, 12 web tests, and TypeScript checks. The production web build passes. A current Chromium regression verifies keyboard placement and undo, keyboard Connect, inline guard save/reload, and the assistant open and closed with no page errors.
 
 On an Intel Core i5-8250U, the current 100-node/150-flow browser profile measured a 16.8 ms p95 frame interval for drag, and 50 ms for pan during LFM3 inference. The 16.7 ms target remains open. The request reached first content in 17.11 seconds and was cancelled after 25.18 seconds. See the [browser verification report](docs/activity-browser-verification.md) for workload, runtime, and dropped-frame counts.
 

@@ -1,6 +1,6 @@
 # Activity browser verification
 
-Earlier checkout verification used Chromium Headless Shell 156.0.8078.4 on the development laptop (Intel Core i5-8250U, 4 physical cores, 8 logical CPUs). Vite served the activity editor and proxied the real Bun API. Bun invoked the compiled Rust CLI. The test backend used a disposable directory and the installed LFM3 model on loopback. The linked checkout screenshots and older measurements predate the latest palette, toolbar, and inline guard refinements. The final UI refresh below measures the current production build, but does not verify the palette, Connect tool, or guard save/reload interactions.
+Earlier checkout verification used Chromium Headless Shell 156.0.8078.4 on the development laptop (Intel Core i5-8250U, 4 physical cores, 8 logical CPUs). Vite served the activity editor and proxied the real Bun API. Bun invoked the compiled Rust CLI. The test backend used a disposable directory and the installed LFM3 model on loopback. The linked checkout screenshots and older measurements predate the latest palette, toolbar, and inline guard refinements. The final performance refresh below measures the current production build. The current interaction check verifies the palette, Connect tool, and guard save/reload separately.
 
 ## Checkout workflow
 
@@ -12,6 +12,15 @@ From an empty workspace, Chromium placed Start, Decision, Fork, two parallel Act
 Two live assistant runs on the completed checkout produced invalid batches. The first included a flow with an empty endpoint, and the second attempted to add a second Start. Rust rejected both, the browser displayed each validation error, and the stored revision did not change. The first run reached first model content in 12.75 seconds and completed in 29.04 seconds. The second took 9.14 seconds and 16.30 seconds, respectively.
 
 With the two-thread runtime, a subsequent production-browser turn added exactly one action, `audit_order`. The cursor appeared on the new block. Rust accepted the command, Bun advanced the saved revision from 10 to 11, and Undo followed by Save and reload restored the nine original nodes. The request took 21.12 seconds to first content and 33.45 seconds total. [Model cursor screenshot](images/activity-model-cursor.png)
+
+## Current interaction regression
+
+On December 11, 2026, Chromium Headless Shell 159.0.8154.6 verified the current editor against a disposable Bun workspace and the real Rust validator. The backend used rules mode to isolate editor input and persistence from inference. The run placed an Action with Enter from the left palette, undid it, activated the toolbar Connect tool with Enter, connected Start to Finish using the inspector keyboard controls, edited `[ready]` in the canvas guard input, and confirmed that the saved guard survived reload. It opened the assistant and reported no page errors.
+
+- [Current assistant closed](images/interaction-assistant-closed.png)
+- [Current assistant open](images/interaction-assistant-open.png)
+
+The run passed. It does not reverify live model edits, the model cursor, pointer handle connections, or export. Those earlier checks remain described above.
 
 ## Canvas performance
 
@@ -76,6 +85,7 @@ The run reached first content in 17.11 seconds. It was cancelled after 25.18 sec
 Start an app backend with a disposable `STUDIO_DESIGN`, then build and serve Vite preview on `127.0.0.1:4173`. Start the installed `make model-lfm3` runtime. Install Playwright Core in the benchmark environment and install its Chromium headless shell. Set `STUDIO_PLAYWRIGHT_CORE` and `STUDIO_BROWSER_EXECUTABLE` when using an existing Playwright install and shell binary, then run the scripts below from the repository root.
 
 ```sh
+node experiments/activity-browser/interactions.cjs
 node experiments/activity-browser/checkout.cjs
 node experiments/activity-browser/performance.cjs
 ```

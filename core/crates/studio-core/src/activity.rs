@@ -100,7 +100,7 @@ impl ActivityDiagram {
         markdown
     }
 
-    fn validate(&self) -> Vec<String> {
+    pub(crate) fn validate(&self) -> Vec<String> {
         let mut errors = Vec::new();
         if self.title.trim().is_empty() {
             errors.push("title must not be empty".to_string());

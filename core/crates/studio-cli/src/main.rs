@@ -7,6 +7,7 @@ use serde::Serialize;
 use std::{collections::BTreeMap, env, fs, path::Path, process::exit};
 use studio_core::{
     activity::ActivityDiagram,
+    activity_edit,
     drift::check_drift,
     evaluate::evaluate_json,
     model::Design,
@@ -32,6 +33,9 @@ const USAGE: &str = "usage:
   studio drift    <design.toml> <project_dir>   report design/code drift
   studio replay   <process.toml> <notes_dir> <trace.jsonl> report note use
   studio activity <activity.json> <spec.md> validate, print structured JSON, and write Markdown
+  studio activity-draft <activity.json> validate and print an editable draft
+  studio activity-edit <edit.json> validate and print a candidate activity and review status
+  studio activity-export <activity.json> <spec.md> validate a complete workflow and write Markdown
 later (not implemented): schema, context";
 
 fn main() {
@@ -188,9 +192,24 @@ fn run(args: &[String]) -> Result<i32, String> {
             println!("{compile_errors},{rule_violations},{:.6}", report.adherence);
             Ok(0)
         }
-        ["activity", input_path, markdown_path] => {
-            let activity = ActivityDiagram::from_json(&read(input_path)?)
-                .map_err(|errors| format!("{input_path}: {}", errors.join("; ")))?;
+        ["activity-draft", input_path] => {
+            let diagram = activity_edit::parse_draft(&read(input_path)?)?;
+            println!("{}", diagram.to_json().map_err(|error| error.to_string())?);
+            Ok(0)
+        }
+        ["activity-edit", input_path] => {
+            let edit = activity_edit::edit(&read(input_path)?)?;
+            println!("{}", serde_json::to_string(&edit).map_err(|error| error.to_string())?);
+            Ok(0)
+        }
+        [command @ ("activity" | "activity-export"), input_path, markdown_path] => {
+            let source = read(input_path)?;
+            let activity = if *command == "activity-export" {
+                activity_edit::parse_export(&source)
+            } else {
+                ActivityDiagram::from_json(&source).map_err(|errors| errors.join("; "))
+            }
+            .map_err(|error| format!("{input_path}: {error}"))?;
             println!("{}", activity.to_json().map_err(|error| error.to_string())?);
             fs::write(markdown_path, activity.to_markdown())
                 .map_err(|error| format!("cannot write {markdown_path}: {error}"))?;

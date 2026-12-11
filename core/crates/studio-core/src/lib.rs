@@ -5,6 +5,7 @@
 //! Stubs for later milestones: process, notes, scaffold, drift, replay,
 
 pub mod activity;
+pub mod activity_edit;
 pub mod adapter;
 pub mod command;
 pub mod drift;

@@ -1,0 +1,58 @@
+{
+  "measurementKind": "A/B layout comparison",
+  "referenceRunDate": "2026-12-09",
+  "browserRun": "Successful Playwright run in Chromium Headless Shell; scratch harness and original paired captures did not survive the session interruption.",
+  "viewport": {
+    "width": 1440,
+    "height": 960
+  },
+  "startingGraph": {
+    "nodes": 10,
+    "flows": 10,
+    "workflow": [
+      "Start",
+      "Validate cart",
+      "Cart valid?",
+      "Fork",
+      "Show error",
+      "Reserve stock",
+      "Authorize payment",
+      "Join",
+      "Merge outcome",
+      "Finish"
+    ]
+  },
+  "sameTaskResults": {
+    "placedReviewRefund": true,
+    "connectedReviewRefundToFinish": true,
+    "editedGuardToApproved": true,
+    "panChangedCamera": true,
+    "zoomChangedCamera": true,
+    "undoRestoredEmptyGuard": true,
+    "nodesAfterPlacement": 11,
+    "flowsAfterConnection": 11
+  },
+  "layouts": {
+    "A": {
+      "name": "Persistent left inspector",
+      "inspectorVisibleBeforeSelection": true,
+      "canvasViewportWidthPx": 1016
+    },
+    "B": {
+      "name": "Selection-driven inspector",
+      "inspectorVisibleBeforeSelection": false,
+      "canvasViewportWidthPx": 1192,
+      "selectionInspectorOverlayWidthPx": 228
+    }
+  },
+  "derivedComparison": {
+    "extraCanvasWidthForBWithInspectorClosedPx": 176,
+    "note": "B's inspector overlays the canvas after selection; this raw viewport width does not measure which nodes or flows it covers."
+  },
+  "notMeasured": [
+    "Frame interval or dropped frames",
+    "Performance with 100 nodes and 150 flows",
+    "Usability with representative users"
+  ],
+  "captureStatus": "The PNGs next to the comparison note were reconstructed after the original temporary workspace disappeared. They illustrate the paired layouts and recorded dimensions, not fresh browser captures."
+}

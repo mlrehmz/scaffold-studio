@@ -1,12 +1,10 @@
 # Scaffold Studio
 
-**Design the software. Design the agent’s working context. Keep the rules in code.**
+**Draw a workflow. Collaborate with a local model. Export an implementation brief.**
 
-Scaffold Studio is an early-stage visual workbench for turning a software design into an implementation-ready scaffold. A person describes boxes, contracts, and rules; the system prepares a reviewable proposal, checks it with a deterministic Rust gatekeeper, and can generate source files and linked notes for a coding agent.
+Scaffold Studio is a local UML activity editor. Draw a workflow, ask LFM3 to add blocks or suggest changes, and export a Markdown implementation brief for a coding agent. Rust validates every saved graph and model edit.
 
-The project explores a practical question: **can an agent work inside an explicit design and task context, while a small deterministic core stays responsible for deciding whether proposed changes are valid?**
-
-> **Project status: foundation prototype.** The v0 foundation is implemented and locally testable. This is active work, not a finished or production-ready product. The Scratchpad now selects NanoI1-155M-Instruct through a pinned local CPU runtime by default; the existing LFM3 download remains available. Model quality and latency still need measurement. Real sketch recognition, measured experiments, and large-graph performance work remain open.
+The broader architecture, scaffolding, and agent-workflow experiments are available in the **Design** and **Process** tabs.
 
 ### The larger vision
 
@@ -27,14 +25,14 @@ Coding agents can produce useful code, but they need context and boundaries. Sca
 
 The goal is not to make the model the architect or the authority. The goal is to give people a clear design surface and give agents a constrained, reviewable path through the work.
 
-## What the prototype does
+## What the workspace does
 
 - Explore a sample software design on a node canvas, inspect relationships, drill into nested boxes, and move boxes around. Canvas positions are saved separately from the design model.
-- Use the Scratchpad as a persistent design conversation: review your messages, the assistant's proposal and reasoning summary, and the Rust verdict before accepting or rejecting. The local NanoI1 model receives semantically retrieved prior turns and saved preferences as context. LFM3 remains installed as an alternate local runtime.
+- Use the Scratchpad as a persistent design conversation: review your messages, the assistant's proposal and reasoning summary, and the Rust verdict before accepting or rejecting. The local NanoI1 model receives semantically retrieved prior turns and saved preferences as context. The Activity assistant runs on LFM3.
 - Record speech into the Scratchpad, transcribe it locally with Whisper, edit the transcript, and then submit it like typed text. Recording never submits or accepts a proposal by itself.
 - Enforce architectural rules in the Rust core, including dependency constraints, cycle checks, member limits, and locked boxes.
 - Inspect a derived implementation process, its generated agent notes, lint results, and estimated note-token counts.
-- Edit UML activity diagrams on a visual canvas, with activity, decision, merge, fork/join, start, and final nodes plus labeled control flows. Rust validates and stores the structured JSON locally.
+- Edit UML activity diagrams on a visual canvas, with activity, decision, merge, fork/join, start, and final nodes plus labeled control flows. Rust validates the structured JSON, and Bun atomically saves its revision locally.
 - Draft Markdown implementation guidance from a validated activity diagram with the local model; incomplete or unavailable model output uses the deterministic Rust rendering.
 - Generate and type-check a TypeScript scaffold from a design.
 - Compare source markers and imports with the design to report drift.
@@ -42,7 +40,7 @@ The goal is not to make the model the architect or the authority. The goal is to
 - Detect Strategy-pattern smells, expand a pattern into reviewable commands, and convert a hand-authored sketch reading into a proposal.
 - Print a CSV score row from compiler, drift, and replay results. This is an evaluation utility; it does not run an agent or claim an experimental result.
 
-The interface uses a high-contrast Solarized-inspired palette and a drafting-grid canvas. Canvas nodes grow to fit long descriptions, and node sizing is shared with the ELK layout input. Node positions stay in React Flow during a drag and save after release, so movement does not wait on a server request each frame. API failures report the route and HTTP status when a server or proxy returns an empty or malformed body. Browser testing covers prompt review and a small graph; large-graph performance has not been measured.
+The interface uses a high-contrast Solarized-inspired palette and a drafting-grid canvas. Canvas nodes grow to fit long descriptions, and node sizing is shared with the ELK layout input. Node positions stay in React Flow during a drag and save after release, so movement does not wait on a server request each frame. API failures report the route and HTTP status when a server or proxy returns an empty or malformed body. See the [product plan](docs/PRODUCT_PLAN.md) for the browser and performance acceptance checks.
 
 ## Architecture
 
@@ -62,7 +60,7 @@ flowchart LR
 
 Rust is the authority for design validity. The server owns HTTP handling, proposal flow, saved conversation context, and in-memory undo history. The React app renders server state, collects interactions, and runs local conversation embeddings in a web worker; it does not reimplement architectural rules.
 
-Neutral sample inputs and regression fixtures are versioned under `examples/` and `core/crates/studio-core/tests/`. Mutable designs, layouts, conversation memory, and generated notes stay under the ignored `.studio/` directory.
+Neutral sample inputs and regression fixtures are versioned under `examples/` and `core/crates/studio-core/tests/`. Mutable designs, conversation memory, and generated notes stay under the ignored `.studio/` directory. Activity camera and layout state stay in the browser.
 
 | Part | Responsibility | Main tools |
 |---|---|---|
@@ -76,23 +74,18 @@ Neutral sample inputs and regression fixtures are versioned under `examples/` an
 Requirements: Rust/Cargo, [Bun](https://bun.sh), `make`, and `uv` for local inference.
 
 ```bash
-make setup       # install web and server dependencies
-make test        # Rust tests, Bun tests, and TypeScript checks
-make local-ai-setup # install the CPU model runtime
-make model       # start NanoI1; first run downloads its pinned snapshot
-make server      # terminal 1: API on http://localhost:3001; keep running
-make web         # terminal 2: UI on http://localhost:5173; keep running
+make setup        # install web and server dependencies
+make test         # Rust tests, Bun tests, and TypeScript checks
+make model-lfm3   # terminal 1: local LFM3 CPU runtime
+make server       # terminal 2: API on http://localhost:3001
+make web          # terminal 3: UI on http://localhost:5173
 ```
 
-Open <http://localhost:5173> while both processes are running; Vite forwards `/api` requests to the Bun server on port 3001. The server copies `examples/shop/design.toml` to the ignored `.studio/design.toml` on first run. It may also create derived process notes there. Delete `.studio/` to reset the sample and its local state.
+Open <http://localhost:5173>. The **Activity** workspace starts with a sample order workflow. Choose a UML block and place it on the canvas, connect handles, and select a block or flow to edit its label. Save the workflow before closing the editor. The workspace stores the semantic document and chat locally in `.studio/activity.json.workspace.json`; the browser remembers canvas geometry separately.
 
-For local text proposals, speech transcription, or both, follow the [local AI guide](docs/LOCAL_AI.md). Run `make model`, `make local-server`, and `make web` in three terminals for NanoI1 on CPU. LFM3 remains on disk and can be selected with `make model-lfm3`. To use the built-in rule-based proposer, set `STUDIO_PROPOSER=rules` when starting the server. Speech transcription requires the Whisper model cache.
+Open the assistant to ask LFM3 a question or request a diagram edit. Rust validates the complete command batch. The workspace applies valid additions and shows a preview for edits or removals of existing content. **Undo** restores the previous editor action. **Export** checks the saved workflow for completeness and creates a Markdown preview. Download it as `README.md`. If LFM3 is unavailable, export uses the deterministic Rust flow reference.
 
-In the **Design** view, select a box to inspect it, double-click a box to drill into it, and drag a box to arrange the canvas. In **Scratchpad**, enter a request such as `add payments`, send it for a proposal, and review the commands and verdict. Accept applies a valid proposal; Reject discards it. With the local model enabled, try a request such as `add a refunds service under checkout`. The exact proposal depends on model output.
-
-To check rule enforcement, submit `link web to orders_db`; the sample design’s constraints should reject the forbidden dependency. Undo restores the previous design change while the server remains running. The **Activity** view starts with a sample order workflow. Add or edit nodes, connect them with labeled flows, save the diagram, then draft a Markdown specification. The server asks the configured local model to describe the validated activity; if the response omits diagram details or the model is unavailable, it returns a deterministic template. Diagrams are kept in `.studio/activity.json`. The **Process** view shows derived steps and note lint results. These core workflows are available without enabling speech; voice recording additionally needs a browser microphone permission and the local Whisper setup.
-
-The `.studio/` files are ignored by Git and contain local design, process, notes, layout, and conversation state. Conversation history is capped at 40 messages, including proposal accept/reject feedback. The local proposer is enabled by default; set `STUDIO_PROPOSER=rules` to use the deterministic proposer. Greetings get a direct reply, supported `add` and `link` intents use the fast deterministic path, and empty or malformed model responses fall back to deterministic handling. Other requests go to NanoI1. The first Scratchpad request lazy-loads Google's EmbeddingGemma 2 text encoder (Q4, about 175 MB) in a web worker; the bundled ONNX WebAssembly runtime adds about 23.5 MB before compression. The worker uses WebGPU when it works and falls back to CPU/WASM. It stores normalized 256-dimensional vectors with turns; the server retrieves up to four matching turns and sends them with saved preferences to the selected local text model. If embeddings take more than 15 seconds to start, chat continues with lexical retrieval while the worker keeps loading for a later request. Model files are cached locally; conversation text stays on this machine and is not sent to Hugging Face. Saved preference notes remain user-edited; accepted and rejected proposals provide additional examples. See [the local AI guide](docs/LOCAL_AI.md) for model setup, hardware details, and limits.
+The **Design** and **Process** tabs retain the prototype workflows. The Design Scratchpad uses its existing NanoI1 setup. Use the [local AI guide](docs/LOCAL_AI.md) for model paths and optional speech transcription. [Product plan](docs/PRODUCT_PLAN.md) · [Interface design](DESIGN.md)
 
 ## CLI highlights
 
@@ -110,8 +103,22 @@ studio activity <activity.json> <spec.md>
 
 Run `studio` without arguments for the full usage text. `studio score` prints one CSV row containing TypeScript compiler errors, design/code drift count, and trace adherence. It does not run an agent or claim an experiment result. `studio activity examples/shop/order_activity.json /tmp/order-spec.md` prints the validated structured diagram as JSON and writes a Markdown specification.
 
-## Quality and current limits
+## Validation and current limits
 
-The repository’s `make test` command runs the Rust suite, server tests and type check, and web tests and type check. NanoI1 is served by a pinned Python/PyTorch CPU adapter using its 155M instruction checkpoint; proposals still pass through the Rust gatekeeper. LFM3 files remain in the existing user model directory and can be run with `make model-lfm3`. The local model's response quality and CPU latency have not yet been benchmarked. A synthetic Arabic audio sample returned text through the transcription path, but its wording was inaccurate; this only verifies the handoff, not transcription quality. These checks are not a broad usability study. Some UI behaviors still need focused browser checks.
+This is an actively developed prototype. Rust owns graph validity; model output is an untrusted proposal. The Activity workspace supports incomplete drafts, atomic saves, revision checks, reviewed updates and removals, and deterministic Markdown export when inference fails.
 
-This is still a foundation prototype. Undo history lasts only while the server is running. Conversation memory and semantic retrieval are stored locally; retrieval quality, embedding latency, and preference behavior have not been benchmarked with users. NanoI1 used about 1 GB of resident memory on this machine; an earlier oversized structured prompt took over 60 seconds, so post-tuning latency still needs measurement. The first use needs model downloads. Proposal quality and Whisper accuracy for Darija have not been benchmarked. Sketch input is hand-authored rather than image-recognized. The multi-condition agent experiment has not been run. Small-graph dragging and the activity workflow have focused browser checks, but large-graph latency, touch input, and broader usability still need measurement. The app has not had broad user or deployment testing.
+The verified repository gate includes 71 Rust tests, 28 server tests, 12 web tests, and TypeScript checks. The production web build passes. The new palette, Connect tool, and inline guard editing still need a focused browser save/reload check.
+
+On an Intel Core i5-8250U, the current 100-node/150-flow browser profile measured a 16.8 ms p95 frame interval for drag, and 50 ms for pan during LFM3 inference. The 16.7 ms target remains open. The request reached first content in 17.11 seconds and was cancelled after 25.18 seconds. See the [browser verification report](docs/activity-browser-verification.md) for workload, runtime, and dropped-frame counts.
+
+A three-prompt CPU comparison produced three exact edits with schema-constrained LFM3 and zero with NanoI1's native runtime. The sample is small and the runtime constraints differ. See the [protocol and model evaluation](docs/activity-protocol-research.md) for timings, memory, and limitations.
+
+Activity undo is held in the browser session. Saved graph and chat data stay on disk, while layout and draft recovery stay in browser storage. The Design and Process tabs retain earlier architecture and scaffolding experiments. Darija speech accuracy, retrieval quality, touch input, and broader usability are unvalidated; sketch import currently accepts structured readings rather than images. The proposed multi-condition coding-agent experiment has not been run.
+
+## Project map
+
+- [Interface principles](DESIGN.md) and [product plan](docs/PRODUCT_PLAN.md)
+- [Interaction references](docs/canvas-research.md) and [editable architecture sketches](docs/canvas-sketches.md)
+- [Local model setup](docs/LOCAL_AI.md)
+- [Protocol and CPU evaluation](docs/activity-protocol-research.md)
+- [Browser evidence and remaining gates](docs/activity-browser-verification.md)
